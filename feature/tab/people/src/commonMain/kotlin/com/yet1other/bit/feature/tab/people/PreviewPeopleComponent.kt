@@ -1,10 +1,16 @@
 package com.yet1other.bit.feature.tab.people
 
+import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
+import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Model
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Person
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
@@ -45,6 +51,9 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
         )
     override val model: Value<Model> = mutableModel
 
+    private val callStart = MutableValue<ChildSlot<Any, StartCallComponent>>(ChildSlot())
+    override val callSlot: Value<ChildSlot<*, StartCallComponent>> = callStart
+
     init {
         if (state == State.Search) onSearchChanged("sa")
     }
@@ -62,6 +71,12 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
     }
 
     override fun onPersonClicked(chat: ChatId) = Unit
+
+    override fun onCallClicked(chat: ChatId) {
+        val person = all.flatMap { it.people }.find { it.chat == chat && it.call != CallReach.Ready } ?: return
+        val question = PreviewStartCallComponent(CallQuestion.NotInRange(person.name))
+        callStart.value = ChildSlot(Child.Created(configuration = question, instance = question))
+    }
 
     override fun onMyQrCodeClicked() = Unit
 
@@ -119,6 +134,7 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
                 reach,
                 verified,
                 favorite,
+                call = if (reach == Reach.Nearby) CallReach.Ready else CallReach.NotInRange,
             )
 
         fun sections(state: State): List<Section> =
@@ -138,7 +154,13 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
                             SectionKind.Favorites,
                             listOf(sam.copy(reach = Reach.Seen(Time.Today("14:20"))), mariam, levan),
                         ),
-                        Section(SectionKind.Verified, listOf(ana.copy(reach = Reach.Seen(Time.Today("14:40"))), dato)),
+                        Section(
+                            SectionKind.Verified,
+                            listOf(
+                                ana.copy(reach = Reach.Seen(Time.Today("14:40")), call = CallReach.NotInRange),
+                                dato,
+                            ),
+                        ),
                     )
                 State.Empty -> emptyList()
             }

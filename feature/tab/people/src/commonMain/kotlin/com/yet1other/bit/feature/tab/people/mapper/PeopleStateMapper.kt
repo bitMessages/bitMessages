@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.people.mapper
 
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
@@ -24,11 +25,14 @@ internal fun PeopleStore.State.toModel(zone: TimeZone, now: Instant): PeopleComp
             emptyList()
         } else {
             listOfNotNull(
-                Section(SectionKind.InArea, here.sortedWith(ByName).map { it.toRow(zone, now) }),
+                Section(SectionKind.InArea, here.sortedWith(ByName).map { it.toRow(zone, now, callReach(it)) }),
                 away
                     .takeIf { it.isNotEmpty() }
                     ?.let { seen ->
-                        Section(SectionKind.RecentlySeen, seen.sortedWith(NewestSeenFirst).map { it.toRow(zone, now) })
+                        Section(
+                            SectionKind.RecentlySeen,
+                            seen.sortedWith(NewestSeenFirst).map { it.toRow(zone, now, callReach(it)) },
+                        )
                     },
             )
         }
@@ -51,7 +55,7 @@ private val ByName: Comparator<Person> =
 private val NewestSeenFirst: Comparator<Person> =
     compareByDescending<Person> { it.peer.lastSeen ?: Instant.DISTANT_PAST }.then(ByName)
 
-private fun Person.toRow(zone: TimeZone, now: Instant) =
+private fun Person.toRow(zone: TimeZone, now: Instant, call: CallReach) =
     PeopleComponent.Person(
         chat = chat,
         name = peer.name,
@@ -65,6 +69,7 @@ private fun Person.toRow(zone: TimeZone, now: Instant) =
             },
         verified = peer.verified && !peer.blocked,
         favorite = peer.favorite,
+        call = call,
     )
 
 private fun Instant.toTime(zone: TimeZone, now: Instant): Time {

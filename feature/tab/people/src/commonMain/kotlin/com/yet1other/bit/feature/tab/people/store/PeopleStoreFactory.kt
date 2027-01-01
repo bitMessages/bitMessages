@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.PeopleRepository
 import com.yet1other.bit.domain.peer.model.Person
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 internal class PeopleStoreFactory(
     private val storeFactory: StoreFactory,
     private val people: PeopleRepository,
+    private val calls: CallRepository,
 ) {
     fun create(): PeopleStore =
         object :
@@ -37,7 +39,10 @@ internal class PeopleStoreFactory(
 
         override fun executeAction(action: PeopleStore.Action) {
             when (action) {
-                PeopleStore.Action.Observe -> scope.launch { people.people.collect(::show) }
+                PeopleStore.Action.Observe -> {
+                    scope.launch { people.people.collect(::show) }
+                    scope.launch { calls.around.collect { dispatch(PeopleStore.Msg.CallsChanged(it)) } }
+                }
             }
         }
 
@@ -67,6 +72,7 @@ internal class PeopleStoreFactory(
             when (msg) {
                 is PeopleStore.Msg.PeopleLoaded -> copy(people = msg.people, inArea = msg.inArea)
                 is PeopleStore.Msg.Left -> copy(inArea = inArea - msg.chat)
+                is PeopleStore.Msg.CallsChanged -> copy(calls = msg.around)
             }
     }
 }

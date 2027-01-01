@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.tab.people
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
@@ -57,6 +59,7 @@ import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.call_button_person
 import com.yet1other.bit.resources.ic_person
 import com.yet1other.bit.resources.ic_qr_code
 import com.yet1other.bit.resources.ic_qr_code_scanner
@@ -78,12 +81,15 @@ import com.yet1other.bit.resources.people_section_verified
 import com.yet1other.bit.resources.settings_my_qr
 import com.yet1other.bit.resources.tab_people
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
+import com.yet1other.bit.ui.common.CallReachButton
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.call.start.StartCallSheet
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
 import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
@@ -112,6 +118,7 @@ fun PeopleContent(
     search: SearchComponent? = null,
 ) {
     val model by component.model.subscribeAsState()
+    val callSlot by component.callSlot.subscribeAsState()
     val searching = search?.model?.subscribeAsState()?.value?.active == true
     val searchInTopRow = LocalSearchInTopRow.current
     val motion = rememberAppMotion()
@@ -171,6 +178,7 @@ fun PeopleContent(
             }
         }
     }
+    StartCallSheet(callSlot.child?.instance)
 }
 
 /** The People list: the QR buttons, then the sections or "No people yet". */
@@ -261,13 +269,32 @@ private fun LazyListScope.peopleSections(
         }
         items(section.people, key = { "p-${section.kind.name}-${it.chat.value}" }, contentType = { "person" }) { person
             ->
-            PersonRow(
-                person = person,
-                onClick = { component.onPersonClicked(person.chat) },
-                modifier = rowAnimation(),
-                onClickLabel = stringResource(Res.string.people_open_profile),
-                highlighted = person.chat == selected,
-            )
+            val highlighted = person.chat == selected
+            Row(
+                modifier =
+                    rowAnimation()
+                        .background(
+                            if (highlighted) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surface,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PersonRow(
+                    person = person,
+                    onClick = { component.onPersonClicked(person.chat) },
+                    modifier = Modifier.weight(1f),
+                    onClickLabel = stringResource(Res.string.people_open_profile),
+                    highlighted = highlighted,
+                )
+                if (person.call != CallReach.Off)
+                    CallReachButton(
+                        reach = person.call,
+                        description = stringResource(Res.string.call_button_person, peerNameSpoken(person.name)),
+                        onClick = { component.onCallClicked(person.chat) },
+                        modifier = Modifier.padding(end = AppTokens.Spacing.space100),
+                        elevated = false,
+                    )
+            }
         }
     }
 }

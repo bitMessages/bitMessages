@@ -32,6 +32,9 @@ interface PeoplePanelComponent : BackHandlerOwner {
     sealed interface Output {
         data class OpenChat(val chat: ChatId) : Output
 
+        /** The chat with the recorder on: a voice message in place of a call. */
+        data class RecordVoice(val chat: ChatId) : Output
+
         /** Search on the profile. */
         data class OpenSearch(val chat: ChatId) : Output
     }

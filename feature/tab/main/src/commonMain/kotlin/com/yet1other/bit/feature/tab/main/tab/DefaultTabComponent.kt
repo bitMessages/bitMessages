@@ -76,6 +76,7 @@ internal class DefaultTabComponent(
     private fun onPeopleOutput(output: PeoplePanelComponent.Output) {
         when (output) {
             is PeoplePanelComponent.Output.OpenChat -> openChat(output.chat)
+            is PeoplePanelComponent.Output.RecordVoice -> openRecorder(output.chat)
             is PeoplePanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }

@@ -1,6 +1,8 @@
 package com.yet1other.bit.feature.tab.people.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.CallsAround
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Person
 import kotlin.time.Duration
@@ -14,7 +16,11 @@ internal interface PeopleStore : Store<Nothing, PeopleStore.State, Nothing> {
         val people: List<Person>? = null,
         /** The chats of the people nearby, and of those who left less than [LeaveDelay] ago; without blocked people. */
         val inArea: Set<ChatId> = emptySet(),
-    )
+        val calls: CallsAround = CallsAround.Off,
+    ) {
+        fun callReach(person: Person): CallReach =
+            if (person.peer.blocked) CallReach.Off else calls.reach(person.peer.id)
+    }
 
     sealed interface Action {
         data object Observe : Action
@@ -25,6 +31,8 @@ internal interface PeopleStore : Store<Nothing, PeopleStore.State, Nothing> {
 
         /** Out of reach for [LeaveDelay]. */
         data class Left(val chat: ChatId) : Msg
+
+        data class CallsChanged(val around: CallsAround) : Msg
     }
 
     companion object {
