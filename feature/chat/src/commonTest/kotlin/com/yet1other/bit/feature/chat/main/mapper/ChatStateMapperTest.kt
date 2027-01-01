@@ -1,5 +1,7 @@
 package com.yet1other.bit.feature.chat.main.mapper
 
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatEntry
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -359,6 +361,13 @@ class ChatStateMapperTest {
             listOf(listOf("👍🏽"), listOf("🔥", "🔥", "🔥"), emptyList(), emptyList(), emptyList()),
             bodies.map { it.bigEmoji },
         )
+    }
+
+    @Test
+    fun aCallIsALineOfItsOwn() {
+        val call = PastCall(Instant.parse("2026-11-27T14:32:00Z"), outgoing = true, CallOutcome.Ended, 134.seconds)
+        val items = state(messages = listOf(ChatNote.Call(MessageKey("call:1"), call))).toModel(TimeZone.UTC, NOW).items
+        assertEquals(Item.Call("call:1", call, "14:32"), items.last())
     }
 
     @Test

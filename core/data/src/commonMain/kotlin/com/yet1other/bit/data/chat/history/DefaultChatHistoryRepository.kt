@@ -9,6 +9,7 @@ import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.storage.now
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
+import com.yet1other.bit.database.event.PrivateEventDao
 import com.yet1other.bit.database.message.HistoryDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.MessagePlace
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.map
 internal class DefaultChatHistoryRepository(
     private val dao: HistoryDao,
     private val messages: MessageDao,
+    private val events: PrivateEventDao,
     private val messaging: Messaging,
     private val settings: SettingsRepository,
     private val saved: SavedChat,
@@ -53,7 +55,7 @@ internal class DefaultChatHistoryRepository(
             saved.isSaved(chat) -> ListRows(saved.messages())
             live.isLive(chat) -> ListRows(live.lines())
             groups.isGroup(chat) -> groups.rows(chat)
-            else -> PrivateRows(chat, dao, settings, space, messaging.movingFiles)
+            else -> PrivateRows(chat, dao, events, settings, space, messaging.movingFiles)
         }
 
     override fun history(chat: ChatId, start: HistoryPlace): ChatHistory =
@@ -97,13 +99,17 @@ internal class DefaultChatHistoryRepository(
 
     override suspend fun clear(chat: ChatId): DeleteMessagesResult = stored {
         if (live.isLive(chat)) return@stored DeleteMessagesResult.Committed(0)
-        val all = rowsOf(chat).after(MessagePlace.FIRST, Int.MAX_VALUE)
-        if (saved.isSaved(chat)) return@stored DeleteMessagesResult.Committed(saved.delete(all.map { it.key }))
-        if (groups.isGroup(chat)) return@stored DeleteMessagesResult.Committed(groups.delete(chat, all.map { it.key }))
-        if (all.isEmpty()) return@stored DeleteMessagesResult.Committed(0)
+        if (saved.isSaved(chat)) return@stored DeleteMessagesResult.Committed(saved.delete(keysOf(chat)))
+        if (groups.isGroup(chat)) return@stored DeleteMessagesResult.Committed(groups.delete(chat, keysOf(chat)))
+        val calls = events.clear(chat.value)
+        val all = dao.after(chat.value, MessagePlace.FIRST, Int.MAX_VALUE)
+        if (all.isEmpty()) return@stored DeleteMessagesResult.Committed(calls)
         when (val result = messaging.deleteMessages(all.map { MessageId.of(it.messageId) }, forEveryone = false)) {
-            is MessagingDeleteResult.Committed -> DeleteMessagesResult.Committed(result.deleted)
+            is MessagingDeleteResult.Committed -> DeleteMessagesResult.Committed(result.deleted + calls)
             MessagingDeleteResult.NotOwn -> DeleteMessagesResult.NotOwn
         }
     }
+
+    private suspend fun keysOf(chat: ChatId): List<MessageKey> =
+        rowsOf(chat).after(MessagePlace.FIRST, Int.MAX_VALUE).map { it.key }
 }

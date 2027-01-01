@@ -15,6 +15,8 @@ data class GroupCounters(
     val farJumps: Long = 0,
     val repeats: Long = 0,
     val haves: Long = 0,
+    /** What this phone said of calls it hosts. */
+    val callWords: Long = 0,
     /** Packets given to a neighbor that lacked them. */
     val given: Long = 0,
     /** Lists and keys that were not from the creator, not signed, not sound, or one too many. */

@@ -63,6 +63,49 @@ class AudioGateTest {
         }
 
     @Test
+    fun aCallEndsWhatPlaysAndIsRecordedAndTheChatKeepsItsPart() =
+        runTest(UnconfinedTestDispatcher()) {
+            var told = false
+            val listening = launch {
+                gate.recorder.interruptions.first()
+                told = true
+            }
+            gate.player.play("a", 0)
+            gate.recorder.start("b")
+
+            assertTrue(gate.giveWay())
+
+            assertFalse(player.playing)
+            assertFalse(recorder.recording)
+            assertTrue(told)
+            assertTrue(gate.recorder.stop(), "what was said before the call is a whole part")
+            assertEquals(listOf("start b", "stop"), recorder.calls)
+            listening.cancel()
+        }
+
+    @Test
+    fun nothingStartsDuringACallAndEverythingAfterIt() {
+        gate.giveWay()
+        gate.giveWay()
+        gate.takeBack()
+
+        assertFalse(gate.player.play("a", 0))
+        assertFalse(gate.recorder.start("b"))
+
+        gate.takeBack()
+
+        assertTrue(gate.player.play("a", 0))
+        assertTrue(gate.recorder.start("b"))
+    }
+
+    @Test
+    fun afterTheWipesStopNoCallTakesTheSound() {
+        gate.shutDown()
+
+        assertFalse(gate.giveWay())
+    }
+
+    @Test
     fun withNothingGoingTheRecorderIsLeftAlone() {
         gate.shutDown()
         gate.shutDown()

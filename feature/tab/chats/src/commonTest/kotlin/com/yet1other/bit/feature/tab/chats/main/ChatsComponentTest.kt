@@ -11,6 +11,9 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.OngoingCalls
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -33,7 +36,10 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
+import com.yet1other.bit.feature.tab.chats.TestGroupCalls
+import com.yet1other.bit.feature.tab.chats.TestLiveCalls
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Output
@@ -54,6 +60,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -187,7 +194,15 @@ class ChatsComponentTest {
 
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
+            ChatsStoreFactory(
+                DefaultStoreFactory(),
+                repository,
+                bluetooth,
+                live,
+                saved,
+                drafts,
+                OngoingCalls(TestCalls(), TestGroupCalls(), TestLiveCalls()),
+            ),
             networkSheet,
             { _, bluetooth, onOutput ->
                 newChatBluetooth = bluetooth
@@ -273,6 +288,16 @@ class ChatsComponentTest {
 
         assertEquals(listOf<Output>(Output.LeaveGroup(ChatId(3)), Output.LeaveGroup(ChatId(3))), outputs)
         assertNull(selected(), "the selection is over")
+    }
+
+    @Test
+    fun aCallAfterTheLastMessageTakesItsPlace() {
+        val call = PastCall(at, outgoing = false, CallOutcome.NoAnswer, Duration.ZERO)
+        chats.value =
+            listOf(
+                ChatSummary(ChatId(1), "AAAA", nearby = true, lastMessage = null, lastActivity = at, lastCall = call),
+            )
+        assertEquals(ChatsComponent.Preview.Call(call), component.model.value.rows.single().preview)
     }
 
     @Test

@@ -1,33 +1,21 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.audio.call.NativeOpus
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import dev.zacsweers.metro.Inject
-import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
 import kotlinx.cinterop.get
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.plus
 import kotlinx.cinterop.pointed
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.readBytes
-import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
-import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.withContext
 import platform.AVFAudio.*
-import platform.CoreAudioTypes.AudioStreamBasicDescription
-import platform.CoreAudioTypes.kAudioFormatOpus
-import platform.posix.memcpy
 
 /**
- * AVAudioConverter with `kAudioFormatOpus` (ADR-047 §2): checked on a Mac, where 16 kHz mono at 12 kbit/s constant
- * gives 30 B per 20 ms and its own decoder reads them; not yet on an iPhone. A whole note goes through one converter,
- * which takes the samples in one buffer and gives the frames as packets.
+ * [NativeOpus] for a whole note: it goes through one converter, which takes the samples in one buffer and gives the
+ * frames as packets.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Inject
@@ -43,37 +31,11 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
             runCatching { decodeAll(frames) }.getOrNull()
         }
 
-    private fun pcmFormat(): AVAudioFormat? =
-        AVAudioFormat(
-            commonFormat = AVAudioPCMFormatInt16,
-            sampleRate = SpeechFormat.SAMPLE_RATE.toDouble(),
-            channels = 1u,
-            interleaved = true,
-        )
-
-    private fun opusFormat(): AVAudioFormat? = memScoped {
-        val description =
-            alloc<AudioStreamBasicDescription>().apply {
-                mSampleRate = SpeechFormat.SAMPLE_RATE.toDouble()
-                mFormatID = kAudioFormatOpus
-                mFormatFlags = 0u
-                mBytesPerPacket = 0u
-                mFramesPerPacket = SpeechFormat.FRAME_SAMPLES.toUInt()
-                mBytesPerFrame = 0u
-                mChannelsPerFrame = 1u
-                mBitsPerChannel = 0u
-                mReserved = 0u
-            }
-        AVAudioFormat(streamDescription = description.ptr)
-    }
-
     private fun encodeAll(pcm: ShortArray): List<ByteArray>? {
         if (pcm.isEmpty()) return null
-        val pcmFormat = pcmFormat() ?: return null
-        val opusFormat = opusFormat() ?: return null
-        val converter = AVAudioConverter(fromFormat = pcmFormat, toFormat = opusFormat)
-        converter.bitRate = SpeechFormat.BIT_RATE.toLong()
-        converter.bitRateStrategy = AVAudioBitRateStrategy_Constant
+        val pcmFormat = NativeOpus.pcm() ?: return null
+        val opusFormat = NativeOpus.frames() ?: return null
+        val converter = NativeOpus.encoder(pcmFormat, opusFormat, SpeechFormat.BIT_RATE)
         // Padded to whole frames, so the last one is not left in the converter.
         val count = (pcm.size + SpeechFormat.FRAME_SAMPLES - 1) / SpeechFormat.FRAME_SAMPLES
         val padded = count * SpeechFormat.FRAME_SAMPLES
@@ -83,10 +45,8 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
         for (i in 0 until padded) channel[i] = if (i < pcm.size) pcm[i] else 0
         var given = false
         val frames = ArrayList<ByteArray>(count)
-        val packetSize = maxOf(converter.maximumOutputPacketSize, MIN_PACKET_BYTES)
         while (true) {
-            val output =
-                AVAudioCompressedBuffer(format = opusFormat, packetCapacity = BATCH, maximumPacketSize = packetSize)
+            val output = NativeOpus.output(converter, opusFormat, BATCH)
             val status =
                 converter.convertToBuffer(output, error = null) { _, inputStatus ->
                     if (given) {
@@ -99,13 +59,7 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
                     }
                 }
             if (status == AVAudioConverterOutputStatus_Error) return null
-            val descriptions = output.packetDescriptions
-            val data = output.data?.reinterpret<ByteVar>()
-            for (k in 0 until output.packetCount.toInt()) {
-                val description = descriptions?.get(k) ?: return null
-                val size = description.mDataByteSize.toInt()
-                if (size > 0) frames += ((data ?: return null) + description.mStartOffset)!!.readBytes(size)
-            }
+            frames += NativeOpus.read(output) ?: return null
             if (status != AVAudioConverterOutputStatus_HaveData) break
         }
         return frames.ifEmpty { null }
@@ -113,8 +67,8 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
 
     private fun decodeAll(frames: List<ByteArray>): ShortArray? {
         if (frames.isEmpty()) return null
-        val pcmFormat = pcmFormat() ?: return null
-        val opusFormat = opusFormat() ?: return null
+        val pcmFormat = NativeOpus.pcm() ?: return null
+        val opusFormat = NativeOpus.frames() ?: return null
         val converter = AVAudioConverter(fromFormat = opusFormat, toFormat = pcmFormat)
         var next = 0
         val out = ArrayList<ShortArray>()
@@ -128,7 +82,7 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
                     } else {
                         val frame = frames[next++]
                         inputStatus?.pointed?.value = AVAudioConverterInputStatus_HaveData
-                        packet(opusFormat, frame)
+                        NativeOpus.packet(opusFormat, frame)
                     }
                 }
             if (status == AVAudioConverterOutputStatus_Error) return null
@@ -146,24 +100,8 @@ internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : Spee
         return all
     }
 
-    /** One Opus frame as a compressed buffer of one packet. */
-    private fun packet(format: AVAudioFormat, frame: ByteArray): AVAudioCompressedBuffer {
-        val buffer =
-            AVAudioCompressedBuffer(format = format, packetCapacity = 1u, maximumPacketSize = frame.size.toLong())
-        frame.usePinned { memcpy(buffer.data, it.addressOf(0), frame.size.toULong()) }
-        buffer.packetDescriptions?.get(0)?.apply {
-            mStartOffset = 0
-            mVariableFramesInPacket = 0u
-            mDataByteSize = frame.size.toUInt()
-        }
-        buffer.packetCount = 1u
-        buffer.byteLength = frame.size.toUInt()
-        return buffer
-    }
-
     private companion object {
         const val BATCH = 256u
-        const val MIN_PACKET_BYTES = 1_500L
         const val OUTPUT_SAMPLES = 16_000u
     }
 }

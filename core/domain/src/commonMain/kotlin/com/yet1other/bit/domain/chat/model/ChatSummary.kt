@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.chat.model
 
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.model.Peer
@@ -34,4 +35,6 @@ data class ChatSummary(
     val peer: Peer? = null,
     /** A group; its row has no [peer] and an empty [peerCode], and [nearby] says that some member is in reach. */
     val group: GroupSummary? = null,
+    /** The last call, when nothing was written since: the row shows it in place of [lastMessage]. */
+    val lastCall: PastCall? = null,
 )

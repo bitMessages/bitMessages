@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.group.model.GroupMembership
@@ -238,6 +239,12 @@ interface ChatsComponent : BackHandlerOwner {
 
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
         data class Reaction(val reactor: String, val emoji: String, val quote: String) : Preview
+
+        /** "Missed call", "Call, 2 min 14 s": nothing was written since. */
+        data class Call(val call: PastCall) : Preview
+
+        /** "In a call": with this chat, now. */
+        data object InCall : Preview
     }
 
     /** The own last message. Read and Delivered share the done_all icon; the label tells them apart. */

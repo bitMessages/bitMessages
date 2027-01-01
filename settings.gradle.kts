@@ -94,6 +94,8 @@ include(":feature:avatar")
 
 include(":feature:block")
 
+include(":feature:call")
+
 include(":feature:groups")
 
 // Screens from the design that go beyond the current code: contracts, previews and UI (docs/areas/app.md).

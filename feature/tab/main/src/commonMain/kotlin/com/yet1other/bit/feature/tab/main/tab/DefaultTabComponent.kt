@@ -76,6 +76,7 @@ internal class DefaultTabComponent(
     private fun onPeopleOutput(output: PeoplePanelComponent.Output) {
         when (output) {
             is PeoplePanelComponent.Output.OpenChat -> openChat(output.chat)
+            is PeoplePanelComponent.Output.RecordVoice -> openRecorder(output.chat)
             is PeoplePanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }
@@ -105,6 +106,8 @@ internal class DefaultTabComponent(
     }
 
     override fun openChat(id: ChatId, invited: Boolean) = openChats { it.openChat(id, invited) }
+
+    override fun openRecorder(id: ChatId) = openChats { it.openRecorder(id) }
 
     /** The Chats tab in front, then [then] on it. */
     private fun openChats(then: (ChatsPanelComponent) -> Unit) =

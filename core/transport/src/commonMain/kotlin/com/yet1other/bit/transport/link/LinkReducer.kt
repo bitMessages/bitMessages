@@ -498,6 +498,7 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
             is ControlFrame.Ack -> Next(state) // the link manager routes acks around the reducer
             is ControlFrame.AnnounceRequest -> Next(state) // and announce requests (ADR-033 §7)
             is ControlFrame.Credit -> Next(state) // and credits (ADR-049)
+            is ControlFrame.SpeechWant -> Next(state) // and wishes for sound
         }
     }
 

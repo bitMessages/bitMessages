@@ -21,6 +21,7 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.OwnReactions
 import com.yet1other.bit.database.message.model.OwnReactionsResult
 import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.outbox.SendAgainResult
@@ -83,6 +84,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -122,6 +124,10 @@ class SimNode(
     wrapGroups: (GroupDao) -> GroupDao = { it },
     /** The chunks of files go over the links; false: a test moves them with [transfer]. */
     private val movesFiles: Boolean = false,
+    /** The microphone and the speaker of this phone; null: a build without calls. */
+    private val callAudio: CallAudio? = null,
+    /** Whether the app is in front. */
+    val onScreen: MutableStateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     /** The key store: it outlives a [kill]. */
@@ -251,15 +257,11 @@ class SimNode(
                 files = daos.files,
                 blockRows = daos.blocks,
                 verifiedRows = daos.verified,
+                events = daos.events,
                 settings = daos.settings,
                 groupRows = groupRows,
                 groupKeys = groupKeys,
-                linkManagers =
-                    LinkManagerFactory { self, s ->
-                        wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also {
-                            links = it
-                        }
-                    },
+                linkManagers = LinkManagerFactory { self, s -> linksOf(radioNow, self, s).also { links = it } },
                 routers = SimRouters(),
                 sessions = SimSessions(),
                 clock = clock,
@@ -271,6 +273,8 @@ class SimNode(
                 hasRoom = { hasRoom && it <= roomFor },
                 fileStore = fileStore,
                 transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
+                callAudio = callAudio,
+                onScreen = onScreen,
             )
         live.clear()
         val events = runtime.live.events
@@ -284,6 +288,9 @@ class SimNode(
         test.runCurrent()
         check(runtime.mode.value == mode) { "$name: ${runtime.mode.value}" }
     }
+
+    private fun linksOf(radio: BleRadio, self: PeerId, scope: CoroutineScope): LinkManager =
+        wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radio, scope, clock, linkBytes))
 
     /** The link manager of this run, wrapped. */
     lateinit var links: LinkManager
@@ -308,13 +315,15 @@ class SimNode(
             directory: PeerDirectory,
             known: (PeerId) -> Boolean,
             nonces: (LinkId) -> LinkNonces?,
+            own: PeerCapabilities,
         ) =
             SessionManager(
                     identity,
                     mesh,
                     scope,
                     clock,
-                    ownCapabilities = capabilities,
+                    ownCapabilities =
+                        PeerCapabilities(capabilities.features or (own.features and PeerCapabilities.CALLS)),
                     known = known,
                     directory = directory,
                     random = bytes,
@@ -535,6 +544,15 @@ class SimNode(
 
     suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)
 
+    /** The lines of calls with anybody here, the oldest first, as "kind outcome seconds". */
+    suspend fun callLines(): List<String> =
+        daos.chats
+            .chatSummaries()
+            .first()
+            .flatMap { daos.events.between(it.chat_id, 0, Long.MAX_VALUE) }
+            .sortedBy { it.at }
+            .map { "${it.kind} ${it.outcome} ${it.seconds}" }
+
     /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
     suspend fun reactions(chat: Long): List<String> =
         daos.reactionsOf(chat).map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
@@ -719,6 +737,7 @@ internal fun groupNode(
     seed: Long,
     wrapRouter: (MeshRouter) -> MeshRouter = { it },
     wrapGroups: (GroupDao) -> GroupDao = { it },
+    callAudio: CallAudio? = null,
 ) =
     SimNode(
         name,
@@ -727,5 +746,6 @@ internal fun groupNode(
         seed,
         wrapRouter = wrapRouter,
         wrapGroups = wrapGroups,
+        callAudio = callAudio,
         capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS),
     )

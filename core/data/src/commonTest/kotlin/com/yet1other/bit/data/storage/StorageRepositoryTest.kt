@@ -123,6 +123,7 @@ class StorageRepositoryTest {
         DefaultChatHistoryRepository(
             daos.history,
             daos.messages,
+            daos.events,
             NoMessaging(),
             FakeSettingsRepository(),
             saved,

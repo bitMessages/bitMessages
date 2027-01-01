@@ -11,6 +11,15 @@ import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.call.Call
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.group.GroupCall
+import com.yet1other.bit.domain.call.group.GroupCallOutcome
+import com.yet1other.bit.domain.call.group.GroupCallStage
+import com.yet1other.bit.domain.call.live.LiveCall
+import com.yet1other.bit.domain.call.live.LiveCallEnd
+import com.yet1other.bit.domain.call.live.LiveCallVoice
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -28,6 +37,7 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.model.AboutInfo
@@ -40,6 +50,12 @@ import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.call.group.GroupCallComponent
+import com.yet1other.bit.feature.call.group.PreviewGroupCallComponent
+import com.yet1other.bit.feature.call.live.main.LiveCallComponent
+import com.yet1other.bit.feature.call.live.main.PreviewLiveCallComponent
+import com.yet1other.bit.feature.call.main.CallComponent
+import com.yet1other.bit.feature.call.main.PreviewCallComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.main.store.RootStoreFactory
@@ -227,6 +243,14 @@ class RootComponentTest {
 
     /** Opened by a call to the tabs, and what each tabs component was made with. */
     private val opened = mutableListOf<ChatId>()
+    private val recorded = mutableListOf<ChatId>()
+    private val calls = FakeCallRepository()
+    private val groupCalls = FakeGroupCallRepository()
+    private val live = FakeLiveCallRepository()
+    private val callsShown = mutableListOf<Long>()
+    private var callOutput: (CallComponent.Output) -> Unit = {}
+    private var groupCallOutput: (GroupCallComponent.Output) -> Unit = {}
+    private var liveCallOutput: (LiveCallComponent.Output) -> Unit = {}
     private val startChats = mutableListOf<ChatId?>()
     private val startInvited = mutableListOf<Boolean?>()
     private var keeper = StateKeeperDispatcher()
@@ -258,13 +282,29 @@ class RootComponentTest {
                         startChats += chat?.id
                         startInvited += chat?.invited
                         tabOutput = onOutput
-                        FakeTabComponent(opened)
+                        FakeTabComponent(opened, recorded)
                     },
                     wipe = { _, onOutput ->
                         wipeOutput = onOutput
                         PreviewWipeComponent()
                     },
+                    call = { _, id, onOutput ->
+                        callsShown += id
+                        callOutput = onOutput
+                        PreviewCallComponent(CallComponent.Model())
+                    },
+                    groupCall = { _, _, onOutput ->
+                        groupCallOutput = onOutput
+                        PreviewGroupCallComponent(GroupCallComponent.Model())
+                    },
+                    liveCall = { _, _, onOutput ->
+                        liveCallOutput = onOutput
+                        PreviewLiveCallComponent(LiveCallComponent.Model())
+                    },
                 ),
+            calls = calls,
+            groupCalls = groupCalls,
+            live = live,
             storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
         )
 
@@ -632,7 +672,104 @@ class RootComponentTest {
         assertEquals(emptyList(), opened)
     }
 
-    private class FakeTabComponent(private val opened: MutableList<ChatId>) : TabComponent {
+    @Test
+    fun eachCallHasItsOwnComponentForAsLongAsItLasts() {
+        identityState.value = ready
+        val root = root()
+        assertNull(root.callSlot.value.child)
+
+        calls.call.value = CALL
+        assertNotNull(root.callSlot.value.child)
+        calls.call.value = CALL.copy(stage = CallStage.Talking(sinceMs = 0))
+        assertEquals(listOf(1L), callsShown)
+
+        calls.call.value = CALL.copy(id = 2)
+        assertEquals(listOf(1L, 2L), callsShown)
+        calls.call.value = null
+        assertNull(root.callSlot.value.child)
+    }
+
+    @Test
+    fun theChatOfACallOpensUnderIt() {
+        identityState.value = ready
+        val root = root()
+        calls.call.value = CALL
+        callOutput(CallComponent.Output.OpenChat(ChatId(5), withRecorder = false))
+        callOutput(CallComponent.Output.OpenChat(ChatId(6), withRecorder = true))
+        assertEquals(listOf(ChatId(5)), opened)
+        assertEquals(listOf(ChatId(6)), recorded)
+        assertNotNull(root.callSlot.value.child)
+    }
+
+    @Test
+    fun aCallOfAGroupTakesThePlaceOfTheOneThatIsOver() {
+        identityState.value = ready
+        val root = root()
+        calls.call.value = CALL.copy(stage = CallStage.Over(CallOutcome.Ended, seconds = 5))
+
+        groupCalls.call.value = GROUP_CALL
+        assertIs<RootComponent.CallChild.Group>(root.callSlot.value.child?.instance)
+        assertNull(calls.call.value, "what was over is out of the way")
+        groupCallOutput(GroupCallComponent.Output.OpenChat(GROUP_CALL.chat))
+        assertEquals(listOf(GROUP_CALL.chat), opened)
+
+        groupCalls.call.value = GROUP_CALL.copy(stage = GroupCallStage.Over(GroupCallOutcome.HostLeft))
+        calls.call.value = CALL.copy(id = 2)
+        assertIs<RootComponent.CallChild.Private>(root.callSlot.value.child?.instance)
+        assertNull(groupCalls.call.value)
+    }
+
+    @Test
+    fun liveIsACallAsTheOthers() {
+        identityState.value = ready
+        val root = root()
+        live.call.value = LIVE_CALL
+        assertIs<RootComponent.CallChild.Live>(root.callSlot.value.child?.instance)
+        liveCallOutput(LiveCallComponent.Output.OpenChat(ChatId(9)))
+        assertEquals(listOf(ChatId(9)), opened)
+
+        live.call.value = LIVE_CALL.copy(end = LiveCallEnd.SoundTaken)
+        assertIs<RootComponent.CallChild.Live>(root.callSlot.value.child?.instance)
+        calls.call.value = CALL
+        assertIs<RootComponent.CallChild.Private>(root.callSlot.value.child?.instance)
+        assertNull(live.call.value)
+    }
+
+    private companion object {
+        val LIVE_CALL =
+            LiveCall(
+                id = 1,
+                sinceMs = 0,
+                voice = LiveCallVoice.Nobody(pauseUntilMs = 0),
+                spokeBefore = emptyList(),
+                muted = emptySet(),
+                speaker = true,
+            )
+
+        val GROUP_CALL =
+            GroupCall(
+                id = 1,
+                chat = ChatId(8),
+                host = null,
+                stage = GroupCallStage.Talking(sinceMs = 0),
+                people = emptyMap(),
+                muted = false,
+                speaker = true,
+            )
+
+        val CALL =
+            Call(
+                id = 1,
+                peer = PeerId(7),
+                outgoing = true,
+                stage = CallStage.Calling,
+                muted = false,
+                speaker = true,
+            )
+    }
+
+    private class FakeTabComponent(private val opened: MutableList<ChatId>, private val recorded: MutableList<ChatId>) :
+        TabComponent {
         override val childStack =
             MutableValue(
                 ChildStack(
@@ -652,6 +789,10 @@ class RootComponentTest {
 
         override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
+        }
+
+        override fun openRecorder(id: ChatId) {
+            recorded += id
         }
 
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit

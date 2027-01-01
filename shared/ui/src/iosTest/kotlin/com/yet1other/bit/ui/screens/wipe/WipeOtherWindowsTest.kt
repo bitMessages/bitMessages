@@ -11,6 +11,7 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.settings.model.Appearance
@@ -118,6 +119,8 @@ class WipeOtherWindowsTest {
         override val theme = MutableValue(ThemeMode.Light)
         override val appearance = MutableValue(Appearance())
         override val wipeSlot = MutableValue<ChildSlot<*, WipeComponent>>(ChildSlot<Any, WipeComponent>())
+        override val callSlot: Value<ChildSlot<*, RootComponent.CallChild>> =
+            MutableValue(ChildSlot<Unit, RootComponent.CallChild>())
 
         override fun onBackClicked() = Unit
 

@@ -41,6 +41,9 @@ interface TabComponent {
      */
     fun openChat(id: ChatId, invited: Boolean = false)
 
+    /** [openChat] with the recorder on: a voice message in place of a call. */
+    fun openRecorder(id: ChatId)
+
     /**
      * One pane, or list and details side by side. The UI sets it from the window width; every tab with details follows
      * it, the ones not shown too, so a tab never opens in the wrong layout.

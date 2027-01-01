@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.call.OngoingCalls
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -18,6 +19,8 @@ import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Inject
@@ -28,6 +31,7 @@ internal class ChatsStoreFactory(
     private val live: LiveAreaRepository,
     private val saved: SavedMessagesRepository,
     private val drafts: ChatDraftRepository,
+    private val calls: OngoingCalls,
 ) {
     fun create(): ChatsStore =
         object :
@@ -43,6 +47,7 @@ internal class ChatsStoreFactory(
                         ChatsStore.Action.ObserveSaved,
                         ChatsStore.Action.ObserveTyping,
                         ChatsStore.Action.ObserveDrafts,
+                        ChatsStore.Action.ObserveCall,
                     ),
                 executorFactory = ::ExecutorImpl,
                 reducer = ReducerImpl,
@@ -67,6 +72,14 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObserveDrafts ->
                     scope.launch { drafts.drafts.collect { dispatch(ChatsStore.Msg.DraftsChanged(it)) } }
+
+                ChatsStore.Action.ObserveCall ->
+                    scope.launch {
+                        calls.call
+                            .map { call -> call?.takeIf { it.sinceMs != null }?.with }
+                            .distinctUntilChanged()
+                            .collect { dispatch(ChatsStore.Msg.InCallChanged(it)) }
+                    }
 
                 ChatsStore.Action.ObservePermission ->
                     scope.launch { bluetooth.permission.collect { dispatch(ChatsStore.Msg.PermissionChanged(it)) } }
@@ -156,6 +169,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
                 is ChatsStore.Msg.TypingChanged -> copy(typing = msg.typing)
                 is ChatsStore.Msg.DraftsChanged -> copy(drafts = msg.drafts)
+                is ChatsStore.Msg.InCallChanged -> copy(inCallWith = msg.with)
                 is ChatsStore.Msg.SelectionChanged -> copy(selection = msg.selection)
             }
 

@@ -2,6 +2,7 @@ package com.yet1other.bit.di
 
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -72,6 +73,7 @@ internal interface NativeAppGraph : AppGraph {
             @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
             @Provides wipe: WipeService,
+            @Provides calls: CallsSwitch,
         ): NativeAppGraph
     }
 }
@@ -89,9 +91,10 @@ internal fun createNativeAppGraph(
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
+    calls: CallsSwitch,
 ): AppGraph =
     createGraphFactory<NativeAppGraph.Factory>()
-        .create(radio, bluetooth, notifications, presence, database, secrets, wipe)
+        .create(radio, bluetooth, notifications, presence, database, secrets, wipe, calls)
         .also {
             it.voiceDrafts.clean()
             it.photoCopies.clean()

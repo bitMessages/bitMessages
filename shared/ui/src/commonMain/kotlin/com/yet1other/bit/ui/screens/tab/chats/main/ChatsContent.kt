@@ -1079,6 +1079,12 @@ private fun HomeClockDarkPreview() {
     AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.ClockDiffers)) }
 }
 
+@Preview
+@Composable
+private fun ChatsCallsPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Calls)) }
+}
+
 /** The smallest phone, 320 dp: nobody in the area, then each thing that can be off. */
 @Preview(widthDp = 320) @Composable private fun HomeTopRowNarrowPhonePreview() = HomeTopRowPreview(rail = false)
 

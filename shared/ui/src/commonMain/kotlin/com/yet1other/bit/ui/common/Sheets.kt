@@ -151,7 +151,8 @@ internal fun SheetHead(
     }
 }
 
-private fun Modifier.refuseTouches(): Modifier =
+/** Nothing below it can be pressed: what it covers is only a picture by now. */
+internal fun Modifier.refuseTouches(): Modifier =
     pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }

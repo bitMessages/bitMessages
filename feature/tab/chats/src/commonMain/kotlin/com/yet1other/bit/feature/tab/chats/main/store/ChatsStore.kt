@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.chats.main.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.call.OngoingCall
 import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatSummary
@@ -46,6 +47,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         val typing: Set<ChatId> = emptySet(),
         /** What was not sent, of every kind of chat. */
         val drafts: Map<ChatId, ChatDraft> = emptyMap(),
+        /** Who this phone talks with in a call. */
+        val inCallWith: OngoingCall.With? = null,
     )
 
     sealed interface Label {
@@ -67,6 +70,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data object ObserveTyping : Action
 
         data object ObserveDrafts : Action
+
+        data object ObserveCall : Action
     }
 
     sealed interface Msg {
@@ -83,6 +88,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data class TypingChanged(val typing: Set<ChatId>) : Msg
 
         data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg
+
+        data class InCallChanged(val with: OngoingCall.With?) : Msg
 
         data class SelectionChanged(val selection: Set<ChatId>) : Msg
     }

@@ -187,6 +187,7 @@ class LiveChatTest {
                     DefaultChatHistoryRepository(
                         daos.history,
                         daos.messages,
+                        daos.events,
                         NoMessaging(),
                         FakeSettingsRepository(),
                         saved,

@@ -156,6 +156,13 @@ internal class DefaultGroupDao(
         true
     }
 
+    override suspend fun called(chatId: Long, line: NewGroupLine): Boolean = write {
+        val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write false
+        if (group.membership != GroupState.MEMBER) return@write false
+        insert(chatId, line, group.epoch, ownCounter(chatId, group.epoch))
+        true
+    }
+
     override suspend fun removed(chatId: Long, revision: Long, line: NewGroupLine, nowMs: Long): Boolean = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write false
         if (group.membership == GroupState.REMOVED) return@write false

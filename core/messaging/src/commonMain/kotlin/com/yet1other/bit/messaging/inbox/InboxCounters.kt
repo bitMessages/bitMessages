@@ -72,4 +72,6 @@ data class InboxCounters(
     val payloadsOfBlocked: Long = 0,
     /** VERIFY payloads dropped because they did not come over the peer's own proven link. */
     val verifyNotNear: Long = 0,
+    /** Payloads of calls dropped for the same reason. */
+    val callsNotNear: Long = 0,
 )

@@ -653,5 +653,7 @@ class VoiceRecorderComponentTest {
             permission = answer
             return answer
         }
+
+        override fun openSettings() = Unit
     }
 }

@@ -5,6 +5,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.event.PrivateEventDao
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.database.identity.IdentityDao
@@ -12,11 +13,17 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.verify.VerifyDao
+import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.call.CallsSwitch
+import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
+import com.yet1other.bit.messaging.GroupCalls
 import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.LiveCalls
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -64,6 +71,7 @@ abstract class MessagingBindings {
             files: FileDao,
             blocks: BlockDao,
             verified: VerifyDao,
+            events: PrivateEventDao,
             settings: SettingDao,
             groups: GroupDao,
             groupKeys: GroupKeyStore,
@@ -75,6 +83,9 @@ abstract class MessagingBindings {
             random: RandomBytes,
             space: FreeSpace,
             fileStore: FileStore,
+            callAudio: CallAudio,
+            calls: CallsSwitch,
+            presence: AppPresence,
         ): DefaultMessaging =
             DefaultMessaging(
                 vault,
@@ -85,6 +96,7 @@ abstract class MessagingBindings {
                 files,
                 blocks,
                 verified,
+                events,
                 settings,
                 groups,
                 groupKeys,
@@ -96,6 +108,8 @@ abstract class MessagingBindings {
                 random,
                 hasRoom = space::isEnough,
                 fileStore = fileStore,
+                callAudio = callAudio.takeIf { calls.on },
+                onScreen = presence.onScreen,
             )
 
         @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
@@ -103,5 +117,11 @@ abstract class MessagingBindings {
         @Provides fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
 
         @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
+
+        @Provides fun provideCalls(messaging: DefaultMessaging): Calls = messaging.calls
+
+        @Provides fun provideGroupCalls(messaging: DefaultMessaging): GroupCalls = messaging.groupCalls
+
+        @Provides fun provideLiveCalls(messaging: DefaultMessaging): LiveCalls = messaging.liveCalls
     }
 }

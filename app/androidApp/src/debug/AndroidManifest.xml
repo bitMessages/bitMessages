@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug only: the deep links of the device tests (bitmessage://debug/burst?count=100) and links to a chat from
-     outside the app (bitmessage://chat/1). A release build has no filter for them (ADR-057). -->
+     outside the app (bitmessage://chat/1). A release build has no filter for them (ADR-057).
+     Also what calls need (BuildMode.CALLS): it goes to src/main with the first release that has them, because Google
+     Play asks for a declaration of the microphone service as soon as a release names it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- CallService: the microphone of a call while the app is not in front. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Calls: the communication mode of the phone, with its echo canceller and the speaker switch. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
     <application>
         <activity android:name=".MainActivity">
             <intent-filter>
@@ -11,5 +18,13 @@
                 <data android:host="chat" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- Decline, End and Mute of the call notifications: only our own pending intents, by class name. -->
+        <receiver
+            android:name=".CallActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

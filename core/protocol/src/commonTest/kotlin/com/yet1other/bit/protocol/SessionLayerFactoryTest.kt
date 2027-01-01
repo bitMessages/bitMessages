@@ -31,7 +31,15 @@ class SessionLayerFactoryTest {
         ma.other = mb
         mb.other = ma
         DefaultSessionLayerFactory(MonotonicClock { testScheduler.currentTime }, random)
-            .create(a, ma, backgroundScope, ma.directory, known = { false }, nonces = { null })
+            .create(
+                a,
+                ma,
+                backgroundScope,
+                ma.directory,
+                known = { false },
+                nonces = { null },
+                own = PeerCapabilities.SUPPORTED,
+            )
         runCurrent()
         ma.links.value = mapOf(mb.self to LinkId(1)) // a message 1 repeat or the fallback is spread
         runCurrent()

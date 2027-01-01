@@ -111,6 +111,14 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
     val bulkFramesOverCredit: Long
         get() = 0
 
+    /**
+     * Queues one whole Mesh frame with sound of the talk [talk]. Sound goes behind Control frames and before all else,
+     * but not before a text that waits for a second already. At most three packets of a talk wait on a link: the next
+     * one drops the oldest. Bulk frames stand still while the link carries sound. Never suspends. The default (for test
+     * doubles of other modules) has no link.
+     */
+    fun sendSpeech(link: LinkId, talk: Long, frame: ByteArray): SpeechSendResult = SpeechSendResult.LinkGone
+
     /** Hop acks received: the neighbor on [HopAck.link] has custody of these packets (ADR-028). */
     val hopAcks: Flow<HopAck>
 
@@ -138,6 +146,19 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
      * doubles of other modules) sends nothing.
      */
     fun sendAnnounceRequest(link: LinkId, peerId: PeerId): SendResult = SendResult.LinkGone
+
+    /**
+     * SPEECH_WANTs from neighbors, by link. They change no link state. The default (for test doubles of other modules)
+     * is empty.
+     */
+    val speechWants: Flow<SpeechWant>
+        get() = emptyFlow()
+
+    /**
+     * Asks the neighbor on [link] for the sound of the Live talk [talkId], or to stop it. Never suspends. The default
+     * (for test doubles of other modules) sends nothing.
+     */
+    fun sendSpeechWant(link: LinkId, talkId: Long, on: Boolean): SendResult = SendResult.LinkGone
 
     /** Starts scanning, advertising and the radio event loop. Idempotent. */
     fun start()

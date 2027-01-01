@@ -14,8 +14,8 @@ fun interface SessionLayerFactory {
 
     /**
      * [directory]: who can be reached, so when a session ends. [known]: the user wrote to this peer (any thread), so
-     * strangers never take its place. [nonces]: those of a Ready link, null while it is not one. A factory without this
-     * one has sessions with neighbors only.
+     * strangers never take its place. [nonces]: those of a Ready link, null while it is not one. [own]: what this phone
+     * tells every peer that it can. A factory without this one has sessions with neighbors only.
      */
     fun create(
         identity: IdentityKeys,
@@ -24,5 +24,6 @@ fun interface SessionLayerFactory {
         directory: PeerDirectory,
         known: (PeerId) -> Boolean,
         nonces: (LinkId) -> LinkNonces?,
+        own: PeerCapabilities,
     ): SessionLayer = create(identity, mesh, scope)
 }

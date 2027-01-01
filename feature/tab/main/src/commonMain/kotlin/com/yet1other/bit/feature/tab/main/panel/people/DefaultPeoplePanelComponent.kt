@@ -58,6 +58,7 @@ internal class DefaultPeoplePanelComponent(
     private fun onPeopleOutput(output: PeopleComponent.Output) {
         when (output) {
             is PeopleComponent.Output.OpenProfile -> navigation.activateDetails(ProfileConfig(output.chat.value))
+            is PeopleComponent.Output.RecordVoice -> onOutput(Output.RecordVoice(output.chat))
         }
     }
 

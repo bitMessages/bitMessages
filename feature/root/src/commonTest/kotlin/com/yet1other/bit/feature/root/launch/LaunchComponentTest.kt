@@ -391,6 +391,8 @@ class LaunchComponentTest {
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
+        override val callSlot: Value<ChildSlot<*, RootComponent.CallChild>> =
+            MutableValue(ChildSlot<Unit, RootComponent.CallChild>())
 
         override fun onBackClicked() = Unit
 

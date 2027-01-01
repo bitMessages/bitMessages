@@ -1,5 +1,8 @@
 package com.yet1other.bit.data.di
 
+import com.yet1other.bit.data.call.DefaultCallRepository
+import com.yet1other.bit.data.call.DefaultGroupCallRepository
+import com.yet1other.bit.data.call.DefaultLiveCallRepository
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
@@ -27,6 +30,10 @@ import com.yet1other.bit.data.storage.ContentRetention
 import com.yet1other.bit.data.storage.DefaultStorageRepository
 import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.verify.DefaultVerificationRepository
+import com.yet1other.bit.domain.call.CallRepository
+import com.yet1other.bit.domain.call.OngoingCalls
+import com.yet1other.bit.domain.call.group.GroupCallRepository
+import com.yet1other.bit.domain.call.live.LiveCallRepository
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
@@ -47,6 +54,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -93,6 +101,12 @@ abstract class DataBindings {
 
     @Binds internal abstract val DefaultGroupRepository.bindGroupRepository: GroupRepository
 
+    @Binds internal abstract val DefaultCallRepository.bindCallRepository: CallRepository
+
+    @Binds internal abstract val DefaultGroupCallRepository.bindGroupCallRepository: GroupCallRepository
+
+    @Binds internal abstract val DefaultLiveCallRepository.bindLiveCallRepository: LiveCallRepository
+
     @Binds internal abstract val MeshLiveSource.bindLiveSource: LiveSource
 
     @Binds internal abstract val DefaultStorageRepository.bindStorageRepository: StorageRepository
@@ -108,4 +122,13 @@ abstract class DataBindings {
      * instance.
      */
     @Binds internal abstract val DefaultSavedMessagesRepository.bindSavedChat: SavedChat
+
+    companion object {
+        @Provides
+        fun provideOngoingCalls(
+            calls: CallRepository,
+            groups: GroupCallRepository,
+            live: LiveCallRepository,
+        ): OngoingCalls = OngoingCalls(calls, groups, live)
+    }
 }

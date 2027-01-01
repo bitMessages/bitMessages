@@ -74,6 +74,14 @@ class PeoplePanelComponentTest {
     }
 
     @Test
+    fun aVoiceMessageInPlaceOfACallLeavesTheTabForTheRecorder() {
+        panel()
+        peopleOutput!!(PeopleComponent.Output.RecordVoice(ChatId(5)))
+
+        assertEquals(listOf<PeoplePanelComponent.Output>(PeoplePanelComponent.Output.RecordVoice(ChatId(5))), outputs)
+    }
+
+    @Test
     fun theModeChangesKeepTheOpenProfile() {
         val panel = panel()
         peopleOutput!!(PeopleComponent.Output.OpenProfile(ChatId(5)))

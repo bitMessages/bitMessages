@@ -15,6 +15,8 @@ value class PacketType(val code: Int) {
     companion object {
         val Announce = PacketType(0x01)
         val LiveMessage = PacketType(0x03)
+        val TalkFrame = PacketType(0x05)
+        val LiveVoice = PacketType(0x06)
         val GroupMessage = PacketType(0x20)
         val NoiseHandshake = PacketType(0x10)
         val NoiseTransport = PacketType(0x11)

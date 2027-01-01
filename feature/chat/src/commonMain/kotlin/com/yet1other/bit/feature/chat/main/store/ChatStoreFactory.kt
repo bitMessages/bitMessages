@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatEntry
@@ -48,6 +49,7 @@ internal class ChatStoreFactory(
     private val places: ChatPlaces,
     private val blocks: BlockRepository,
     private val networks: LiveNetworks,
+    private val calls: CallRepository,
 ) {
     fun create(chat: ChatId): ChatStore =
         object :
@@ -99,6 +101,7 @@ internal class ChatStoreFactory(
 
         private var keptJob: Job? = null
         private var networkJob: Job? = null
+        private var callsJob: Job? = null
         private var searchJob: Job? = null
 
         /** A wave went and the list does not show it yet: a second tap must not send another. */
@@ -161,6 +164,9 @@ internal class ChatStoreFactory(
             dispatch(ChatStore.Msg.HeaderLoaded(header))
             if (header?.kind == ChatKind.Live && networkJob == null) {
                 networkJob = scope.launch { networks.network.collect { dispatch(ChatStore.Msg.NetworkChanged(it)) } }
+            }
+            if (header != null && header.kind != ChatKind.Saved && callsJob == null) {
+                callsJob = scope.launch { calls.around.collect { dispatch(ChatStore.Msg.CallsChanged(it)) } }
             }
             if (before || !state().silent) return
             typingChanges.trySend(false)
@@ -790,6 +796,7 @@ internal class ChatStoreFactory(
             when (msg) {
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
                 is ChatStore.Msg.NetworkChanged -> copy(network = msg.network)
+                is ChatStore.Msg.CallsChanged -> copy(calls = msg.around)
                 is ChatStore.Msg.WindowLoaded -> with(msg.window, msg.offset)
                 is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
                 is ChatStore.Msg.Placed -> if (place?.move == msg.move && !lost) copy(place = null) else this

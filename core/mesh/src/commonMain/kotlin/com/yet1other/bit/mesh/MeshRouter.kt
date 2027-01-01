@@ -1,5 +1,6 @@
 package com.yet1other.bit.mesh
 
+import com.yet1other.bit.mesh.live.LivePackets
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.mesh.wire.SignedBroadcast
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Packet codec, dedup, fragments, relay of directed packets and of signed broadcasts (architecture §2.2, ADR-020).
  * Knows nothing about Noise or the database.
  */
-interface MeshRouter : GroupPackets {
+interface MeshRouter : GroupPackets, SpeechPackets {
     /**
      * After dedup, the clock-skew check and reassembly; only directed packets for this phone. Never a broadcast-only
      * type (§5.5): those come only through [broadcasts], verified.
@@ -27,6 +28,10 @@ interface MeshRouter : GroupPackets {
      * naming its sender. A LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
      */
     val broadcasts: Flow<ReceivedBroadcast>
+
+    /** The Live call: signed sound for everyone (LIVE_VOICE). The default, for test doubles, has none. */
+    val live: LivePackets
+        get() = LivePackets.None
 
     /** Peers with a Ready link, by their LINK_HELLO hint (unauthenticated; the `PeerDirectory` of M3 replaces it). */
     val neighbors: StateFlow<Set<PeerId>>

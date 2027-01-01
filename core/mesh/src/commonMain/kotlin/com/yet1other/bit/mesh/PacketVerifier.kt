@@ -16,4 +16,7 @@ interface PacketVerifier {
      * someone else's id.
      */
     fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray): PeerId
+
+    /** SHA-256 of [bytes]: the lot that decides between two Live talks that start together. */
+    fun digest(bytes: ByteArray): ByteArray
 }

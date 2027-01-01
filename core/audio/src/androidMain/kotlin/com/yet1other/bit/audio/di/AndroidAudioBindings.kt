@@ -9,14 +9,20 @@ import com.yet1other.bit.audio.AudioGate
 import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.androidMicrophoneAccess
+import com.yet1other.bit.audio.call.AndroidBattery
+import com.yet1other.bit.audio.call.AndroidCallAudio
+import com.yet1other.bit.audio.call.RoomForCalls
 import com.yet1other.bit.audio.wav.WavJoiner
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.SpeechCodec
+import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.call.Battery
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -45,6 +51,15 @@ abstract class AndroidAudioBindings {
 
         @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
+        @SingleIn(AppScope::class)
+        @Provides
+        internal fun provideCallAudio(
+            context: Context,
+            gate: AudioGate,
+            clock: MonotonicClock,
+            dispatchers: AppDispatchers,
+        ): CallAudio = RoomForCalls(AndroidCallAudio(context, clock, dispatchers), gate, dispatchers.main)
+
         @Provides
         fun provideAudioJoiner(writes: DraftWrites, dispatchers: AppDispatchers): AudioJoiner =
             WavJoiner(writes, dispatcher = dispatchers.io)
@@ -52,5 +67,7 @@ abstract class AndroidAudioBindings {
         @SingleIn(AppScope::class)
         @Provides
         fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
+
+        @Provides fun provideBattery(context: Context): Battery = AndroidBattery(context)
     }
 }

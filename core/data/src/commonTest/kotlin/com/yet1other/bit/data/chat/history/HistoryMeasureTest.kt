@@ -64,6 +64,7 @@ class HistoryMeasureTest {
                             PrivateRows(
                                 ChatId(chat),
                                 daos.history,
+                                daos.events,
                                 FakeSettingsRepository(),
                                 space(),
                                 MutableStateFlow(emptySet()),

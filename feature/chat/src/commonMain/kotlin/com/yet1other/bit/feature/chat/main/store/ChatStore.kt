@@ -1,11 +1,14 @@
 package com.yet1other.bit.feature.chat.main.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.CallsAround
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.model.ChatCapabilities
 import com.yet1other.bit.domain.chat.model.ChatEntry
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.ChatPlace
 import com.yet1other.bit.domain.chat.model.DeliveryStatus
@@ -171,6 +174,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val header: ChatHeader? = null,
         /** Of the Live area; every other chat leaves it as it is. */
         val network: LiveNetwork = LiveNetwork(),
+        /** Who can be called now. Only a private chat and a group ask. */
+        val calls: CallsAround = CallsAround.Off,
         /** The part of the chat the list has, oldest first: messages, and in the Live area the notes between them. */
         val entries: List<ChatEntry> = emptyList(),
         /** [entries] are the chat's, not the empty start. */
@@ -235,6 +240,17 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         val blocked: Boolean
             get() = header?.peer?.blocked == true
+
+        /** Whether a call can ring at the peer now, or start in the group or in Live. */
+        val callReach: CallReach
+            get() {
+                val peer = header?.peer
+                return when {
+                    membership == GroupMembership.Member || header?.kind == ChatKind.Live -> calls.own
+                    peer == null || peer.blocked -> CallReach.Off
+                    else -> calls.reach(peer.id)
+                }
+            }
 
         /** Of a group: what you are in it. Null in every other chat. */
         val membership: GroupMembership?
@@ -386,6 +402,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class HeaderLoaded(val header: ChatHeader?) : Msg
 
         data class NetworkChanged(val network: LiveNetwork) : Msg
+
+        data class CallsChanged(val around: CallsAround) : Msg
 
         /** [offset]: of its place ([Place.offset]), when it is the stored one. */
         data class WindowLoaded(val window: HistoryWindow, val offset: Int? = null) : Msg

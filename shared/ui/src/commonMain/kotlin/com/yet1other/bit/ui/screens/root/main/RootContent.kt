@@ -26,6 +26,7 @@ import com.yet1other.bit.resources.waiting_failed
 import com.yet1other.bit.ui.common.rememberCupertinoTransition
 import com.yet1other.bit.ui.common.rememberPageBackHandler
 import com.yet1other.bit.ui.common.shown
+import com.yet1other.bit.ui.screens.call.overlay.CallOverlay
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.main.MainTabContent
 import com.yet1other.bit.ui.screens.wipe.WipeContent
@@ -35,15 +36,18 @@ import org.jetbrains.compose.resources.stringResource
 fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     val childStack by component.stack.subscribeAsState()
     val wipeSlot by component.wipeSlot.subscribeAsState()
+    val callSlot by component.callSlot.subscribeAsState()
 
     // A sheet, a dialog and a menu are windows of their own over this one, so nothing drawn here can cover them. While
-    // C11 is
-    // open the stack is not there at all; what it would save over a rotation (places in lists, fields) comes back with
-    // it.
+    // C11 or the page of a call is open the stack is not there at all; what it would save over a rotation (places in
+    // lists, fields) comes back with it.
     val saved = rememberSaveableStateHolder()
     Box(modifier.fillMaxSize()) {
         when (val wipe = wipeSlot.child?.instance) {
-            null -> saved.SaveableStateProvider("stack") { Stack(component, childStack) }
+            null ->
+                CallOverlay(callSlot.child?.instance) {
+                    saved.SaveableStateProvider("stack") { Stack(component, childStack) }
+                }
             else -> WipeContent(wipe)
         }
     }

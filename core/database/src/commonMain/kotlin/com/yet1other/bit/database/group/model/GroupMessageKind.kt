@@ -14,4 +14,7 @@ object GroupMessageKind {
     const val AVATAR = "AVATAR"
     const val JOINED = "JOINED"
     const val LEFT = "LEFT"
+
+    /** Somebody started a call. */
+    const val CALL = "CALL"
 }

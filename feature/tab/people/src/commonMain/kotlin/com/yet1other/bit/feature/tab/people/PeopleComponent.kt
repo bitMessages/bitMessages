@@ -1,10 +1,13 @@
 package com.yet1other.bit.feature.tab.people
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
@@ -19,9 +22,15 @@ import kotlinx.datetime.LocalDate
 interface PeopleComponent {
     val model: Value<Model>
 
+    /** From a tap on a phone until it rings, with what is in the way. */
+    val callSlot: Value<ChildSlot<*, StartCallComponent>>
+
     fun onSearchChanged(query: String)
 
     fun onPersonClicked(chat: ChatId)
+
+    /** The phone of a row: only while [Person.call] is not [CallReach.Off]. */
+    fun onCallClicked(chat: ChatId)
 
     fun onMyQrCodeClicked()
 
@@ -67,6 +76,8 @@ interface PeopleComponent {
         val reach: Reach,
         val verified: Boolean,
         val favorite: Boolean,
+        /** Whether they can be called now. [CallReach.Off]: no phone in the row. */
+        val call: CallReach = CallReach.Off,
     )
 
     /** "Nearby", "Via 2 hops", "Seen 14:32"; the avatar has the radar badge unless [Seen] or [Blocked]. */
@@ -93,6 +104,9 @@ interface PeopleComponent {
 
     sealed interface Output {
         data class OpenProfile(val chat: ChatId) : Output
+
+        /** A voice message in place of a call: the chat with the recorder on. */
+        data class RecordVoice(val chat: ChatId) : Output
     }
 
     fun interface Factory {

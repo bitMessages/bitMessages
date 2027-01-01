@@ -8,6 +8,7 @@ kotlin {
             api(projects.feature.onboarding)
             api(projects.feature.tab.main)
             api(projects.feature.wipe)
+            api(projects.feature.call)
         }
     }
 }

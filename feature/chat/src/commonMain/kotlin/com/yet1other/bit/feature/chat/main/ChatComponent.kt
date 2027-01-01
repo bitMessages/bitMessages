@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.FileState
@@ -14,6 +16,8 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
+import com.yet1other.bit.feature.call.bar.CallBarComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
@@ -84,6 +88,12 @@ interface ChatComponent : BackHandlerOwner {
 
     val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>>
 
+    /** From a tap on the call button until it rings, with what is in the way. The call itself shows over the app. */
+    val callSlot: Value<ChildSlot<*, StartCallComponent>>
+
+    /** A call that goes on here without this phone. A tap on it is [onCallClicked]. */
+    val callBar: CallBarComponent
+
     /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
     val panelSlot: Value<ChildSlot<*, Panel>>
 
@@ -129,6 +139,12 @@ interface ChatComponent : BackHandlerOwner {
      * ([Output.OpenGroup]).
      */
     fun onTitleClicked()
+
+    /**
+     * The call button, or a tap on the line of a call ([Item.Call]): it rings at the peer, joins or starts the call of
+     * the group, or [callSlot] says why it cannot. Only while [Model.call] is not [CallReach.Off].
+     */
+    fun onCallClicked()
 
     /** More options: the chat menu. Only when [Model.hasMenu]. */
     fun onMoreClicked()
@@ -340,6 +356,8 @@ interface ChatComponent : BackHandlerOwner {
         val noBluetooth: NoBluetooth? = null,
         /** A group: its header. Null in every other chat. */
         val group: GroupHeader? = null,
+        /** Whether there can be a call here now. [CallReach.Off]: no call button. */
+        val call: CallReach = CallReach.Off,
         /** More options has something to offer. */
         val hasMenu: Boolean = true,
         /** A long press selects; without it, it opens the message menu as a tap does. */
@@ -472,6 +490,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** What happened to a group: [what] was done by [by], null for you. */
         data class InGroup(override val id: String, val by: PeerName?, val what: GroupEvent) : Item
+
+        /** A call of this chat that is over. Only this phone has the line. [time]: when it began, "14:20". */
+        data class Call(override val id: String, val call: PastCall, val time: String) : Item
 
         data class Message(
             /** Of an album: its first photo's. What is done with it is done to all of them. */

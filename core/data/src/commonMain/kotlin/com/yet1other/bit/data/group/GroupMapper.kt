@@ -265,6 +265,7 @@ internal fun GroupMessagesBetween.toDomain(people: List<LinePeopleBetween>, own:
             GroupMessageKind.AVATAR -> GroupEvent.AvatarChanged
             GroupMessageKind.JOINED -> GroupEvent.Joined
             GroupMessageKind.LEFT -> GroupEvent.Left
+            GroupMessageKind.CALL -> GroupEvent.CallStarted
             GroupMessageKind.INVITED -> GroupEvent.Invited(people.mapNotNull { it.toPeer() ?: own })
             GroupMessageKind.REMOVED ->
                 people.firstOrNull()?.let { row ->

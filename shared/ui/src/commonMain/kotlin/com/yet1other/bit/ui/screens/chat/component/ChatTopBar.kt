@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.feature.chat.main.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.main.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.main.ChatComponent.Selection
@@ -32,6 +33,7 @@ import com.yet1other.bit.feature.chat.main.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.main.ChatComponent.Transport
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.CallReachButton
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingTitlePill
@@ -55,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * that holds More, so a DropdownMenu there (ChatMenu) opens under the button. While the peer is [typing], "typing…"
  * stands in place of the reach text. For a [place] (Saved messages, the Live area, a group) the pill has its avatar,
  * title and status, and it opens what [ChatPlace.opens] says. More is there when it has something to offer
- * ([showMore]).
+ * ([showMore]), and the phone when somebody can be called at all ([call]).
  */
 @Composable
 internal fun ChatTopBar(
@@ -71,6 +73,8 @@ internal fun ChatTopBar(
     typing: Boolean = false,
     place: ChatPlace? = null,
     showMore: Boolean = true,
+    call: CallReach = CallReach.Off,
+    onCallClick: () -> Unit = {},
 ) {
     // The peer typing takes the reach text's place; the reach icon stays.
     val reachLine = if (typing) stringResource(Res.string.chat_typing) else reachText(reach)
@@ -108,6 +112,7 @@ internal fun ChatTopBar(
                 null
             },
         actions = {
+            if (call != CallReach.Off) CallReachButton(call, stringResource(Res.string.call_button), onCallClick)
             if (showMore)
                 Box {
                     CircleIconButton(

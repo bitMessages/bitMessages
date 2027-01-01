@@ -54,6 +54,7 @@ class TabComponentTest {
     private val modes = mutableMapOf<String, ChildPanelsMode>()
     private val openedChats = mutableListOf<ChatId>()
     private val searchedChats = mutableListOf<ChatId>()
+    private val recordedChats = mutableListOf<ChatId>()
     private var archivedOpened = 0
 
     /** What each Chats tab was made with. */
@@ -93,7 +94,9 @@ class TabComponentTest {
             TabFactories(
                 chats = { _, chat ->
                     startChats += chat
-                    FakeChats(openedChats, searchedChats, { archivedOpened++ }, chatsSearch) { modes["chats"] = it }
+                    FakeChats(openedChats, searchedChats, recordedChats, { archivedOpened++ }, chatsSearch) {
+                        modes["chats"] = it
+                    }
                 },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
@@ -162,6 +165,15 @@ class TabComponentTest {
         assertEquals(ChildPanelsMode.SINGLE, modes["chats"], "a tab in the back stack follows too")
         assertEquals(ChildPanelsMode.SINGLE, modes["settings"])
         assertEquals(ChildPanelsMode.SINGLE, modes["people"])
+    }
+
+    @Test
+    fun aVoiceMessageAfterACallIsRecordedInTheChatsTab() {
+        val tabs = tabs()
+        tabs.openPeople()
+        tabs.openRecorder(ChatId(9))
+        assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
+        assertEquals(listOf(ChatId(9)), recordedChats)
     }
 
     @Test
@@ -326,6 +338,7 @@ class TabComponentTest {
     private class FakeChats(
         private val opened: MutableList<ChatId>,
         private val searched: MutableList<ChatId>,
+        private val recorded: MutableList<ChatId>,
         private val onArchived: () -> Unit,
         override val search: SearchComponent,
         private val onMode: (ChildPanelsMode) -> Unit,
@@ -341,6 +354,10 @@ class TabComponentTest {
 
         override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
+        }
+
+        override fun openRecorder(id: ChatId) {
+            recorded += id
         }
 
         override fun openSearch(id: ChatId) {

@@ -19,6 +19,7 @@ import com.yet1other.bit.messaging.model.SendVoiceResult
 import com.yet1other.bit.messaging.model.SetReactionsResult
 import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
@@ -113,6 +114,7 @@ internal class StackPhone(
                 daos.files,
                 daos.blocks,
                 daos.verified,
+                daos.events,
                 daos.settings,
                 daos.groups,
                 DefaultGroupKeyStore(MemorySecretStore()),
@@ -152,12 +154,14 @@ internal class StackPhone(
                             directory: PeerDirectory,
                             known: (PeerId) -> Boolean,
                             nonces: (LinkId) -> LinkNonces?,
+                            own: PeerCapabilities,
                         ): SessionLayer =
                             SessionManager(
                                 identity,
                                 mesh,
                                 scope,
                                 clock,
+                                ownCapabilities = own,
                                 known = known,
                                 directory = directory,
                                 random = bytes,

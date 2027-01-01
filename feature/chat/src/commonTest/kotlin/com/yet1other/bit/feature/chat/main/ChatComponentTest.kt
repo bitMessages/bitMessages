@@ -14,6 +14,9 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.CallSupport
+import com.yet1other.bit.domain.call.CallsAround
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatEntry
 import com.yet1other.bit.domain.chat.model.ChatHeader
@@ -61,10 +64,16 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.call.bar.PreviewCallBarComponent
+import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.CallTarget
+import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.ChatOpener
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.QuickReaction
 import com.yet1other.bit.feature.chat.TestBlocks
+import com.yet1other.bit.feature.chat.TestCalls
 import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
@@ -511,6 +520,10 @@ class ChatComponentTest {
     private var recorderOutput: ((VoiceRecorderComponent.Output) -> Unit)? = null
     private val recorderHandsFree = mutableListOf<Boolean>()
 
+    private val calls = TestCalls()
+    private val started = mutableListOf<CallTarget>()
+    private var startCallOutput: ((StartCallComponent.Output) -> Unit)? = null
+
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
         drafts: ChatDrafts = testChatDrafts(),
@@ -534,6 +547,7 @@ class ChatComponentTest {
                     testChatPlaces(),
                     blocks,
                     testNetworks(network),
+                    calls,
                 ),
             chats = repository,
             wallClock = wallClock,
@@ -584,6 +598,13 @@ class ChatComponentTest {
                     ChatOpener(repository, AppDispatchers()),
                     AppDispatchers(io = Dispatchers.Unconfined),
                 ),
+            startCall =
+                StartCallComponent.Factory { _, target, onOutput ->
+                    started += target
+                    startCallOutput = onOutput
+                    PreviewStartCallComponent(CallQuestion.PhoneCannot)
+                },
+            callBar = { _, _ -> PreviewCallBarComponent() },
             blockPeer =
                 BlockPeerComponent.Factory { context, peer, nickname, onOutput ->
                     // As the real one: it stores in its own scope, which ends with the dialog.
@@ -1763,6 +1784,68 @@ class ChatComponentTest {
         recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
 
         assertNull(chat.recorderSlot.value.child)
+    }
+
+    @Test
+    fun theCallButtonShowsOnlyWhereSomebodyCanBeCalledAtAll() {
+        privateHeader.value = privateHeader.value.copy(peer = sam)
+        val chat = chat()
+        assertEquals(CallReach.Off, chat.model.value.call, "calls are off")
+        chat.onCallClicked()
+        assertNull(chat.callSlot.value.child)
+
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = mapOf(sam.id to true))
+        assertEquals(CallReach.Ready, chat.model.value.call)
+        calls.around.value = calls.around.value.copy(near = emptyMap())
+        assertEquals(CallReach.NotInRange, chat.model.value.call)
+
+        chat.onCallClicked()
+        assertEquals(listOf<CallTarget>(CallTarget.Person(sam.id)), started, "the reason is for the call to say")
+        privateHeader.value = privateHeader.value.copy(peer = sam.copy(blocked = true))
+        assertEquals(CallReach.Off, chat.model.value.call)
+        assertNull(chat.callSlot.value.child, "a block takes the question away")
+    }
+
+    @Test
+    fun aGroupCallsItselfWhoeverIsNear() {
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        group(GroupMembership.Member)
+        val chat = chat()
+        assertEquals(CallReach.Ready, chat.model.value.call)
+        chat.onCallClicked()
+        assertEquals(listOf<CallTarget>(CallTarget.Group(ChatId(1))), started)
+
+        campB.value = groupHeader(GroupMembership.Removed)
+        assertEquals(CallReach.Off, chat.model.value.call, "only who is in the group")
+    }
+
+    @Test
+    fun theLiveAreaOpensTheLiveCall() {
+        headerLate = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 0))
+        val chat = chat()
+        assertEquals(CallReach.Off, chat.model.value.call, "calls are off")
+
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        assertEquals(CallReach.Ready, chat.model.value.call)
+        chat.onCallClicked()
+        assertEquals(listOf<CallTarget>(CallTarget.Live), started)
+    }
+
+    @Test
+    fun aVoiceMessageInPlaceOfACallOpensTheRecorder() {
+        privateHeader.value = privateHeader.value.copy(peer = sam)
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        val chat = chat()
+
+        chat.onCallClicked()
+        startCallOutput!!(StartCallComponent.Output.Done)
+        assertNull(chat.callSlot.value.child)
+        assertNull(chat.recorderSlot.value.child)
+
+        chat.onCallClicked()
+        startCallOutput!!(StartCallComponent.Output.RecordVoice)
+        assertNull(chat.callSlot.value.child)
+        assertNotNull(chat.recorderSlot.value.child)
     }
 
     /** A screen reader's double tap or a keyboard: no finger holds the mic, so the recorder opens hands free. */
@@ -3369,6 +3452,16 @@ class ChatComponentTest {
         live.onSearchClicked()
         header.value = ChatHeader(ChatId(1), ChatKind.Live, nearby = true)
         assertNull(live.model.value.search)
+    }
+
+    @Test
+    fun aRecorderAskedForBeforeTheChatIsReadOpensOnceItIs() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        chat.onMicClicked()
+        assertNull(chat.recorderSlot.value.child)
+        header.value = privateHeader.value
+        assertNotNull(chat.recorderSlot.value.child)
     }
 
     @Test

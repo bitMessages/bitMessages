@@ -3,6 +3,7 @@ package com.yet1other.bit.di
 import android.content.Context
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -58,6 +59,7 @@ internal interface AndroidAppGraph : AppGraph {
             @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
             @Provides wipe: WipeService,
+            @Provides calls: CallsSwitch,
         ): AndroidAppGraph
     }
 }
@@ -76,9 +78,10 @@ internal fun createAndroidAppGraph(
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
+    calls: CallsSwitch,
 ): AppGraph =
     createGraphFactory<AndroidAppGraph.Factory>()
-        .create(context.applicationContext, bluetooth, notifications, presence, radio, database, secrets, wipe)
+        .create(context.applicationContext, bluetooth, notifications, presence, radio, database, secrets, wipe, calls)
         .also {
             it.voiceDrafts.clean()
             it.photoCopies.clean()

@@ -10,6 +10,8 @@ import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.chat.DefaultChatDraftDao
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.event.DefaultPrivateEventDao
+import com.yet1other.bit.database.event.PrivateEventDao
 import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.group.DefaultGroupDao
@@ -51,6 +53,8 @@ abstract class DatabaseBindings {
     @Binds internal abstract val DefaultMessageDao.bindMessageDao: MessageDao
 
     @Binds internal abstract val DefaultHistoryDao.bindHistoryDao: HistoryDao
+
+    @Binds internal abstract val DefaultPrivateEventDao.bindPrivateEventDao: PrivateEventDao
 
     @Binds internal abstract val DefaultIdentityDao.bindIdentityDao: IdentityDao
 

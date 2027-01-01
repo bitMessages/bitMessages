@@ -94,6 +94,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             },
         loaded = loaded && header != null,
         greeting = Greeting.takeIf { canGreet },
+        call = callReach,
         hasMenu = can?.hasMenu != false && membership != GroupMembership.Invited,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
@@ -358,6 +359,10 @@ private fun itemsOf(
                 }
                 is ChatNote.InGroup -> {
                     items += Item.InGroup(entry.key.value, entry.by?.name, entry.what)
+                    continue
+                }
+                is ChatNote.Call -> {
+                    items += Item.Call(entry.key.value, entry.call, clockOf(at))
                     continue
                 }
                 is ChatNote.YouLeft -> {

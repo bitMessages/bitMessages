@@ -51,6 +51,7 @@ import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
 import com.yet1other.bit.testing.FakeRadio
@@ -135,6 +136,7 @@ class LiveTwoPhonesTest {
                 daos.files,
                 daos.blocks,
                 daos.verified,
+                daos.events,
                 daos.settings,
                 daos.groups,
                 DefaultGroupKeyStore(MemorySecretStore()),
@@ -166,12 +168,14 @@ class LiveTwoPhonesTest {
                             directory: PeerDirectory,
                             known: (PeerId) -> Boolean,
                             nonces: (LinkId) -> LinkNonces?,
+                            own: PeerCapabilities,
                         ) =
                             SessionManager(
                                 identity,
                                 mesh,
                                 scope,
                                 clock,
+                                ownCapabilities = own,
                                 directory = directory,
                                 known = known,
                                 random = random,
@@ -226,6 +230,7 @@ class LiveTwoPhonesTest {
             DefaultChatHistoryRepository(
                 daos.history,
                 daos.messages,
+                daos.events,
                 messaging,
                 FakeSettingsRepository(),
                 saved,

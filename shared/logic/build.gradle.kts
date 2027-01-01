@@ -29,6 +29,7 @@ kotlin {
             api(projects.feature.tab.settings)
             api(projects.feature.avatar)
             api(projects.feature.block)
+            api(projects.feature.call)
             api(projects.feature.profile)
             api(projects.feature.groups)
             api(projects.feature.media)

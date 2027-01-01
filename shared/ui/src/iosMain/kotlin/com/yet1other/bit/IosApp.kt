@@ -19,10 +19,20 @@ import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.MessageActions
 import com.yet1other.bit.notifications.NativeMessageNotifications
 import com.yet1other.bit.notifications.answer
+import com.yet1other.bit.notifications.call.CallNotifier
+import com.yet1other.bit.notifications.call.GroupCallNotifier
+import com.yet1other.bit.notifications.call.NativeCallNotifications
+import com.yet1other.bit.notifications.call.NativeCallRinger
+import com.yet1other.bit.notifications.call.NativeGroupCallNotifications
+import com.yet1other.bit.notifications.call.announceCalls
+import com.yet1other.bit.notifications.call.announceGroupCalls
 import com.yet1other.bit.notifications.inFront
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.call_notification_group
+import com.yet1other.bit.resources.call_notification_incoming
 import com.yet1other.bit.transport.ble.SERVER_RESTORATION_ID
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.common.AppNotificationTexts
@@ -34,6 +44,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.getString
 import platform.Foundation.NSCoder
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -52,12 +63,18 @@ class IosApp {
     private val inFront = lifecycle.inFront()
 
     private val messageNotifications = NativeMessageNotifications()
+    private val callNotifications = NativeCallNotifications { getString(Res.string.call_notification_incoming) }
+    private val groupCallNotifications = NativeGroupCallNotifications { host ->
+        getString(Res.string.call_notification_group, host)
+    }
     private val scope = MainScope()
 
     private var serverRestored = false
 
     /** Of the newest graph; null while there is none. */
     private var messageActions: MessageActions? = null
+    private var callNotifier: CallNotifier? = null
+    private var groupCallNotifier: GroupCallNotifier? = null
 
     /** No [AppRoot] before the first unlock after a restart: iOS keeps the keys and the database closed until then. */
     private val gate =
@@ -84,12 +101,18 @@ class IosApp {
                         locked = flowOf(false),
                         texts = AppNotificationTexts,
                     )
+                callNotifier = graph.announceCalls(callNotifications, NativeCallRinger(), inFront)
+                groupCallNotifier = graph.announceGroupCalls(groupCallNotifications, inFront)
                 graph.followOpenFiles(inFront)
                 graph.deliverInBackground(lifecycle, IosBackgroundTime())
             },
             graphEnded = {
                 messageActions?.end()
                 messageActions = null
+                callNotifier?.end()
+                callNotifier = null
+                groupCallNotifier?.end()
+                groupCallNotifier = null
             },
         )
 

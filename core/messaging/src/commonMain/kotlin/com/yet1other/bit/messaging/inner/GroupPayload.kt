@@ -174,35 +174,12 @@ sealed interface GroupPayload : InnerPayload {
         const val MAX_ADDED = PEOPLE_IN_ONE
 
         /** Where the key of an epoch is in an encoded payload; null: it has none, or is broken. */
-        private fun keyAt(bytes: ByteArray): Int? {
-            fun at(index: Int) = bytes[index].toInt() and 0xFF
-            val key =
-                when (bytes.firstOrNull()?.toInt()) {
-                    INVITE -> T_KEY
-                    KEY_UPDATE -> T_NEW_KEY
-                    else -> return null
-                }
-            var next = 1
-            while (next + 2 < bytes.size) {
-                val type = at(next)
-                var length = at(next + 1)
-                next += 2
-                if (length and 0x80 != 0) length = (length and 0x7F) or (at(next++) shl 7)
-                if (type == key) return next.takeIf { length == GroupEpochKeys.KEY_SIZE && next + length <= bytes.size }
-                next += length
+        internal fun keyAt(bytes: ByteArray): Int? =
+            when (bytes.firstOrNull()?.toInt()) {
+                INVITE -> KeyInPayload.at(bytes, T_KEY)
+                KEY_UPDATE -> KeyInPayload.at(bytes, T_NEW_KEY)
+                else -> null
             }
-            return null
-        }
-
-        /**
-         * The key of an epoch out of an encoded payload, and the payload with zeros in its place: the buffers that
-         * decode it go back to a pool with what was in them. Changes nothing in [bytes].
-         */
-        internal fun apart(bytes: ByteArray): Pair<ByteArray, ByteArray?> {
-            val at = keyAt(bytes) ?: return bytes to null
-            val key = bytes.copyOfRange(at, at + GroupEpochKeys.KEY_SIZE)
-            return bytes.copyOf().also { it.fill(0, at, at + key.size) } to key
-        }
 
         /** Zeroes an encoded payload that can have the key of an epoch in it, also a broken one. */
         internal fun forget(bytes: ByteArray) {
@@ -212,7 +189,7 @@ sealed interface GroupPayload : InnerPayload {
         internal fun encode(payload: GroupPayload): ByteArray {
             val key = (payload as? Invite)?.key ?: (payload as? KeyUpdate)?.key
             val bytes = encodeAll(payload)
-            // Not through the buffers, see [apart].
+            // Not through the buffers, see [KeyInPayload.apart].
             key?.copyInto(bytes, checkNotNull(keyAt(bytes)))
             return bytes
         }
@@ -283,7 +260,7 @@ sealed interface GroupPayload : InnerPayload {
             return byteArrayOf(code.toByte()) + tlv.toByteArray()
         }
 
-        /** [fields]: the bytes after [code], and the [key] that was in them ([apart]). */
+        /** [fields]: the bytes after [code], and the [key] that was in them ([KeyInPayload.apart]). */
         internal fun decode(code: Int, fields: ByteArray, key: ByteArray?): GroupPayload =
             when (code) {
                 INVITE -> {

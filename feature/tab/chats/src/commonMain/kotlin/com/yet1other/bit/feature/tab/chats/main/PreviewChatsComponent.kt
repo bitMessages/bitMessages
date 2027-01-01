@@ -5,6 +5,8 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.peer.model.Avatar
@@ -25,6 +27,9 @@ import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
@@ -63,6 +68,9 @@ class PreviewChatsComponent(
 
         /** The preview line shows a reaction to an own message. */
         Reaction,
+
+        /** Two chats whose last line is a call. */
+        Calls,
 
         /** A muted group with its neutral badge and the Archived row. */
         MutedArchive,
@@ -303,6 +311,9 @@ class PreviewChatsComponent(
         fun message(text: String, mine: Boolean = false, sender: String? = null, status: Status? = null) =
             Preview.Message(text, mine, sender, status)
 
+        fun call(outgoing: Boolean, outcome: CallOutcome, talked: Duration = Duration.ZERO) =
+            Preview.Call(PastCall(Instant.parse("2026-12-01T14:32:00Z"), outgoing, outcome, talked))
+
         fun row(
             id: ChatId,
             name: String,
@@ -466,6 +477,15 @@ class PreviewChatsComponent(
                 State.Deleted -> normal.filterNot { it.id == SAM || it.id == CAMP_B }
                 // Sam's reaction (14:31) is newer than Camp B's message; in the other states Sam wrote at 14:20.
                 State.Reaction -> normal
+                State.Calls ->
+                    listOf(
+                        pinned,
+                        saved,
+                        sam.copy(preview = call(outgoing = false, CallOutcome.NoAnswer), unread = 0),
+                        levan.copy(preview = call(outgoing = true, CallOutcome.NoAnswer)),
+                        nino.copy(preview = call(outgoing = true, CallOutcome.Ended, 134.seconds), draft = null),
+                        campB,
+                    )
                 else -> listOf(pinned, saved, campB, sam, levan, hikeCrew, nino, marketSquare)
             }
         }

@@ -436,6 +436,8 @@ class DatabaseClosedLaunchTest {
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         val wipe = MutableValue(ChildSlot<Unit, WipeComponent>())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = wipe
+        override val callSlot: Value<ChildSlot<*, RootComponent.CallChild>> =
+            MutableValue(ChildSlot<Unit, RootComponent.CallChild>())
 
         override fun onBackClicked() = Unit
 

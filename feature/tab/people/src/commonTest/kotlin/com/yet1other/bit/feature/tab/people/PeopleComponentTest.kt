@@ -6,6 +6,9 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.CallSupport
+import com.yet1other.bit.domain.call.CallsAround
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.PeopleRepository
 import com.yet1other.bit.domain.peer.model.Avatar
@@ -13,6 +16,10 @@ import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.peer.model.Person
+import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.CallTarget
+import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
 import com.yet1other.bit.feature.tab.people.PeopleComponent.SectionKind
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Time
@@ -45,6 +52,9 @@ class PeopleComponentTest {
         object : PeopleRepository {
             override val people: Flow<List<Person>> = all.filterNotNull()
         }
+    private val calls = TestCalls()
+    private val called = mutableListOf<CallTarget>()
+    private var callOutput: ((StartCallComponent.Output) -> Unit)? = null
     private val dispatcher = StandardTestDispatcher()
     private val outputs = mutableListOf<PeopleComponent.Output>()
     private val lifecycle = LifecycleRegistry()
@@ -57,8 +67,13 @@ class PeopleComponentTest {
         lifecycle.resume()
         people =
             DefaultPeopleComponentFactory(
-                PeopleStoreFactory(DefaultStoreFactory(), repository),
+                PeopleStoreFactory(DefaultStoreFactory(), repository, calls),
                 WallClock { NOW.toEpochMilliseconds() },
+                StartCallComponent.Factory { _, target, onOutput ->
+                    called += target
+                    callOutput = onOutput
+                    PreviewStartCallComponent(CallQuestion.PhoneCannot)
+                },
             )(DefaultComponentContext(lifecycle)) {
                 outputs += it
             }
@@ -106,6 +121,40 @@ class PeopleComponentTest {
         assertEquals("\uD83D\uDC31", cat.initial, "an emoji is not cut in half")
         assertIs<Time.Earlier>(assertIs<Reach.Seen>(cat.reach).at)
         assertNull(assertIs<Reach.Seen>(dato.reach).at, "last, and no made-up time")
+    }
+
+    @Test
+    fun aRowHasAPhoneWhenCallsAreOnAndNotForSomebodyBlocked() {
+        show(person(1, "Ana", nearby = true), person(2, "Nino"), person(3, "Sam", blocked = true))
+        assertEquals(setOf(CallReach.Off), rows().mapTo(HashSet()) { it.call }, "calls are off")
+
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = mapOf(all.value!![0].peer.id to true))
+        advance(1)
+
+        assertEquals(
+            mapOf(1L to CallReach.Ready, 2L to CallReach.NotInRange, 3L to CallReach.Off),
+            rows().associate { it.chat.value to it.call },
+        )
+    }
+
+    @Test
+    fun thePhoneCallsAndAVoiceMessageInItsPlaceOpensTheChat() {
+        show(person(1, "Ana"), person(3, "Sam", blocked = true))
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        advance(1)
+
+        people.onCallClicked(ChatId(3))
+        assertNull(people.callSlot.value.child, "blocked")
+        people.onCallClicked(ChatId(1))
+        assertEquals(listOf<CallTarget>(CallTarget.Person(all.value!![0].peer.id)), called)
+        callOutput!!(StartCallComponent.Output.Done)
+        assertNull(people.callSlot.value.child)
+        assertTrue(outputs.isEmpty())
+
+        people.onCallClicked(ChatId(1))
+        callOutput!!(StartCallComponent.Output.RecordVoice)
+        assertNull(people.callSlot.value.child)
+        assertEquals(listOf<PeopleComponent.Output>(PeopleComponent.Output.RecordVoice(ChatId(1))), outputs)
     }
 
     @Test
@@ -198,6 +247,8 @@ class PeopleComponentTest {
         dispatcher.scheduler.advanceTimeBy(ms)
         dispatcher.scheduler.runCurrent()
     }
+
+    private fun rows() = people.model.value.sections.flatMap { it.people }
 
     private fun sections() =
         people.model.value.sections.map { section -> section.kind to section.people.map { it.chat.value } }

@@ -8,6 +8,12 @@ import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
 import com.yet1other.bit.domain.audio.SpeechCodec
+import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.audio.call.CallLine
+import com.yet1other.bit.domain.audio.call.FrameDecoder
+import com.yet1other.bit.domain.audio.call.FrameEncoder
+import com.yet1other.bit.domain.call.Battery
+import com.yet1other.bit.domain.call.CallsSwitch
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -55,6 +61,8 @@ internal interface HostAudio {
             override suspend fun current() = MicrophonePermission.Denied
 
             override suspend fun request() = MicrophonePermission.Denied
+
+            override fun openSettings() = Unit
         }
 
     @Provides
@@ -64,6 +72,25 @@ internal interface HostAudio {
 
             override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
         }
+
+    /** No calls in these tests: [CallsSwitch] is off, and nobody asks for the sound. */
+    @Provides
+    fun hostCallAudio(): CallAudio =
+        object : CallAudio {
+            override val startsOnSpeaker = true
+
+            override suspend fun supports(bitRate: Int) = false
+
+            override fun encoder(bitRate: Int): FrameEncoder? = null
+
+            override fun decoder(): FrameDecoder? = null
+
+            override suspend fun open(listen: Boolean, speaker: Boolean): CallLine? = null
+        }
+
+    @Provides fun hostCallsSwitch(): CallsSwitch = CallsSwitch(on = false)
+
+    @Provides fun hostBattery(): Battery = Battery { false }
 
     @Provides
     fun hostDraftFolder(): DraftFolder =
