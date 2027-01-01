@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -129,27 +130,50 @@ private fun TopButtons(shown: Boolean, onMinimize: () -> Unit, onChat: () -> Uni
     }
 }
 
+/** On a low window, as of a phone on its side, the words stand beside the avatar, and the rings give way. */
 @Composable
 private fun Person(loudness: StateFlow<Float>, model: Model, call: Call, modifier: Modifier = Modifier) {
     val loud = loudness.collectAsState()
     val smoothLoud = animateFloatAsState(loud.value, rememberAppMotion().fastSpatial())
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CallHalo(model.tint(), call.stage.haloMotion, { smoothLoud.value }) { CallAvatar(model, AvatarOnPage) }
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val scrolls = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
+        if (maxHeight < RoomForRings) {
+            Row(
+                scrolls.padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CallAvatar(model, AvatarOnLowPage)
+                PersonWords(model, call, Alignment.Start, Modifier.weight(1f, fill = false))
+            }
+        } else {
+            Column(
+                scrolls.fillMaxWidth().padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                CallHalo(model.tint(), call.stage.haloMotion, { smoothLoud.value }) { CallAvatar(model, AvatarOnPage) }
+                PersonWords(model, call, Alignment.CenterHorizontally)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonWords(model: Model, call: Call, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    val textAlign = if (alignment == Alignment.Start) TextAlign.Start else TextAlign.Center
+    Column(modifier, horizontalAlignment = alignment) {
         Text(
             callName(model),
             style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp).semantics { heading() },
+            textAlign = textAlign,
+            modifier = Modifier.semantics { heading() },
         )
         Text(
             callStatus(call.stage, model.seconds),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            textAlign = textAlign,
             modifier = Modifier.padding(top = 4.dp),
         )
         Chip(call, Modifier.padding(top = 16.dp))
@@ -158,7 +182,7 @@ private fun Person(loudness: StateFlow<Float>, model: Model, call: Call, modifie
                 note,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = textAlign,
                 modifier = Modifier.padding(top = 16.dp).widthIn(max = 300.dp),
             )
         }
@@ -270,6 +294,8 @@ private fun Announcement(text: String) {
 }
 
 private val AvatarOnPage = 136.dp
+private val AvatarOnLowPage = 96.dp
+private val RoomForRings = 320.dp
 private val ActionsMaxWidth = 480.dp
 private const val TINT_ALPHA = 0.5f
 
