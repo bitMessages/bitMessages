@@ -14,6 +14,7 @@ import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -140,8 +141,11 @@ class MainActivity : ComponentActivity() {
         if (link != null) launch?.openLink(link) else if (ready) intent.dataString?.let(app.debugLinks)
     }
 
-    private fun LaunchComponent.call(): CallComponent? =
-        (stack.value.active.instance as? LaunchComponent.Child.Main)?.root?.callSlot?.value?.child?.instance
+    /** The call between two people: only such one comes in. */
+    private fun LaunchComponent.call(): CallComponent? {
+        val root = (stack.value.active.instance as? LaunchComponent.Child.Main)?.root
+        return (root?.callSlot?.value?.child?.instance as? RootComponent.CallChild.Private)?.component
+    }
 
     private companion object {
         const val ACTION_EMERGENCY_WIPE = "com.yet1other.bit.action.EMERGENCY_WIPE"

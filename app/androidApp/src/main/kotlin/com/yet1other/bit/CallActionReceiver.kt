@@ -14,10 +14,19 @@ internal class CallActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext as BitMessageApplication
         // No call is older than the process, and a process without a graph has none.
         if (app.start !is AppStart.Ready) return
+        // This phone is in one call at most, and the one it is not in takes no notice.
+        val calls = app.graph.callRepository
+        val groupCalls = app.graph.groupCallRepository
         when (intent.action) {
-            HANG_UP -> app.graph.callRepository.hangUp()
-            MUTE -> app.graph.callRepository.mute(true)
-            UNMUTE -> app.graph.callRepository.mute(false)
+            HANG_UP -> {
+                calls.hangUp()
+                groupCalls.leave()
+            }
+            MUTE,
+            UNMUTE -> {
+                calls.mute(intent.action == MUTE)
+                groupCalls.mute(intent.action == MUTE)
+            }
         }
     }
 
@@ -26,7 +35,7 @@ internal class CallActionReceiver : BroadcastReceiver() {
         private const val MUTE = "com.yet1other.bit.action.CALL_MUTE"
         private const val UNMUTE = "com.yet1other.bit.action.CALL_UNMUTE"
 
-        /** Declines or ends, whichever the call has now. */
+        /** Declines, ends or leaves, whichever the call has now. */
         fun hangUp(context: Context): PendingIntent = act(context, HANG_UP)
 
         fun mute(context: Context, on: Boolean): PendingIntent = act(context, if (on) MUTE else UNMUTE)

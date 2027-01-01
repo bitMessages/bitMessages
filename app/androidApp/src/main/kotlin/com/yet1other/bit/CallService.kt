@@ -9,13 +9,13 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import com.yet1other.bit.CallServiceHost.Companion.isHeld
 import com.yet1other.bit.common.state.SystemClocks
-import com.yet1other.bit.domain.call.Call
-import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.OngoingCall
 import com.yet1other.bit.notifications.notificationName
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.call_end_label
+import com.yet1other.bit.resources.call_group_end_label
+import com.yet1other.bit.resources.call_group_leave_label
 import com.yet1other.bit.resources.call_mute
 import com.yet1other.bit.resources.call_notification_channel_ongoing
 import com.yet1other.bit.resources.call_notification_ongoing
@@ -23,6 +23,7 @@ import com.yet1other.bit.resources.call_unmute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -41,8 +42,8 @@ internal class CallService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         scope.launch {
-            val texts = texts()
-            val call = app.graph.callRepository.call.first()
+            val call = app.graph.ongoingCalls.call.first()
+            val texts = texts(call)
             val name = call?.let { name(it) }.orEmpty()
             app.callService.onStartCommand(this@CallService, startId) {
                 startForeground(
@@ -67,12 +68,16 @@ internal class CallService : Service() {
 
     private suspend fun follow() {
         val manager = getSystemService(NotificationManager::class.java)
-        app.graph.callRepository.call.collect { call ->
-            if (call?.isHeld == true) manager.notify(NOTIFICATION_ID, notification(texts(), name(call), call))
+        app.graph.ongoingCalls.call.filterNotNull().collect { call ->
+            manager.notify(NOTIFICATION_ID, notification(texts(call), name(call), call))
         }
     }
 
-    private suspend fun name(call: Call) = notificationName(app.graph.peerRepository.peer(call.peer).first().name)
+    private suspend fun name(call: OngoingCall): String =
+        when (val with = call.with) {
+            is OngoingCall.With.Person -> notificationName(app.graph.peerRepository.peer(with.peer).first().name)
+            is OngoingCall.With.Group -> app.graph.groupRepository.group(with.chat).first()?.summary?.name.orEmpty()
+        }
 
     private class Texts(
         val channel: String,
@@ -82,16 +87,23 @@ internal class CallService : Service() {
         val end: String,
     )
 
-    private suspend fun texts() =
+    private suspend fun texts(call: OngoingCall?) =
         Texts(
             channel = getString(Res.string.call_notification_channel_ongoing),
             text = getString(Res.string.call_notification_ongoing),
             mute = getString(Res.string.call_mute),
             unmute = getString(Res.string.call_unmute),
-            end = getString(Res.string.call_end_label),
+            end =
+                getString(
+                    when {
+                        call?.with !is OngoingCall.With.Group -> Res.string.call_end_label
+                        call.isHost -> Res.string.call_group_end_label
+                        else -> Res.string.call_group_leave_label
+                    },
+                ),
         )
 
-    private fun notification(texts: Texts, name: String, call: Call?): Notification {
+    private fun notification(texts: Texts, name: String, call: OngoingCall?): Notification {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, texts.channel, NotificationManager.IMPORTANCE_LOW),
@@ -118,9 +130,9 @@ internal class CallService : Service() {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .addAction(mute)
-        (call?.stage as? CallStage.Talking)?.let {
+        call?.sinceMs?.let { since ->
             builder
-                .setWhen(System.currentTimeMillis() - (SystemClocks.monotonic.nowMs() - it.sinceMs))
+                .setWhen(System.currentTimeMillis() - (SystemClocks.monotonic.nowMs() - since))
                 .setShowWhen(true)
                 .setUsesChronometer(true)
         }

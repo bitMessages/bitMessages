@@ -5,8 +5,11 @@ import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.call.CallRepository
+import com.yet1other.bit.domain.call.OngoingCalls
+import com.yet1other.bit.domain.call.group.GroupCallRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
@@ -68,6 +71,9 @@ interface AppGraph {
      * The one call of this phone and who it is with: a notification rings for it, and on Android a service holds it.
      */
     val callRepository: CallRepository
+    val groupCallRepository: GroupCallRepository
+    val ongoingCalls: OngoingCalls
+    val groupRepository: GroupRepository
     val peerRepository: PeerRepository
 
     /** For the one-time token of "Accept" in a notification. */
