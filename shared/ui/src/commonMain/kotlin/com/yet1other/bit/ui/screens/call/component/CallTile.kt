@@ -57,6 +57,7 @@ internal fun CallTile(
     onDropped: () -> Unit,
     top: Dp,
     modifier: Modifier = Modifier,
+    speaking: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier) {
@@ -91,6 +92,7 @@ internal fun CallTile(
             description,
             onClick,
             onDropped,
+            speaking,
             Modifier.align(AbsoluteAlignment.TopLeft)
                 .absoluteOffset { place.value.round() }
                 .pointerInput(Unit) {
@@ -109,6 +111,7 @@ private fun TileSurface(
     description: String,
     onClick: () -> Unit,
     onDropped: () -> Unit,
+    speaking: Boolean,
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -117,21 +120,24 @@ private fun TileSurface(
     val hide = stringResource(Res.string.call_tile_hide)
     Surface(
         modifier =
-            modifier.size(CallTileDefaults.Size).clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick(open) {
-                    onClick()
-                    true
-                }
-                customActions =
-                    listOf(
-                        CustomAccessibilityAction(hide) {
-                            onDropped()
-                            true
-                        },
-                    )
-            },
+            modifier
+                .size(CallTileDefaults.Size)
+                .speakingEdge(speaking, MaterialTheme.shapes.extraLarge)
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    onClick(open) {
+                        onClick()
+                        true
+                    }
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(hide) {
+                                onDropped()
+                                true
+                            },
+                        )
+                },
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
         color = callControlColor(),

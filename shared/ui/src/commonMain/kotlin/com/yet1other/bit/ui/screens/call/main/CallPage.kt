@@ -1,41 +1,24 @@
 package com.yet1other.bit.ui.screens.call.main
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.call.Call
@@ -57,33 +40,28 @@ import com.yet1other.bit.resources.call_close
 import com.yet1other.bit.resources.call_decline
 import com.yet1other.bit.resources.call_end
 import com.yet1other.bit.resources.call_end_label
-import com.yet1other.bit.resources.call_minimize
-import com.yet1other.bit.resources.call_open_chat
 import com.yet1other.bit.resources.call_reply
 import com.yet1other.bit.resources.call_send_voice
 import com.yet1other.bit.resources.ic_call_end_filled
 import com.yet1other.bit.resources.ic_call_filled
 import com.yet1other.bit.resources.ic_chat_bubble
-import com.yet1other.bit.resources.ic_keyboard_arrow_down
 import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_mic
 import com.yet1other.bit.resources.ic_mic_off
 import com.yet1other.bit.resources.ic_warning
-import com.yet1other.bit.ui.common.CircleIconButton
-import com.yet1other.bit.ui.common.CircleIconButtonStyle
-import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.call.component.CallButton
 import com.yet1other.bit.ui.screens.call.component.CallButtonDefaults
 import com.yet1other.bit.ui.screens.call.component.CallButtonKind
 import com.yet1other.bit.ui.screens.call.component.CallChip
 import com.yet1other.bit.ui.screens.call.component.CallDock
-import com.yet1other.bit.ui.screens.call.component.CallHalo
+import com.yet1other.bit.ui.screens.call.component.CallDockDefaults
+import com.yet1other.bit.ui.screens.call.component.CallPageFrame
+import com.yet1other.bit.ui.screens.call.component.CallPortrait
+import com.yet1other.bit.ui.screens.call.component.CallPortraitWords
 import com.yet1other.bit.ui.screens.call.component.MicrophoneButton
 import com.yet1other.bit.ui.screens.call.component.SpeakerButton
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,115 +69,40 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun CallPage(component: CallComponent, model: Model, modifier: Modifier = Modifier) {
     val call = model.call ?: return
-    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Box(Modifier.fillMaxSize().background(model.tint().copy(alpha = TINT_ALPHA)))
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            TopButtons(shown = call.stage.runs, component::onMinimizeClicked, component::onChatClicked)
-            Person(component.loudness, model, call, Modifier.weight(1f))
-            Actions(component, call, Modifier.widthIn(max = ActionsMaxWidth))
-        }
-        Announcement(callAnnouncement(call.stage, model.seconds))
-    }
-}
-
-/** They keep their room while they are not [shown], so nothing jumps. */
-@Composable
-private fun TopButtons(shown: Boolean, onMinimize: () -> Unit, onChat: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = FloatingBarDefaults.BarPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (shown) {
-            CircleIconButton(
-                painterResource(Res.drawable.ic_keyboard_arrow_down),
-                stringResource(Res.string.call_minimize),
-                onMinimize,
-                style = CircleIconButtonStyle.Surface,
-            )
-            CircleIconButton(
-                painterResource(Res.drawable.ic_chat_bubble),
-                stringResource(Res.string.call_open_chat),
-                onChat,
-                style = CircleIconButtonStyle.Surface,
-            )
-        }
-    }
-}
-
-/** On a low window, as of a phone on its side, the words stand beside the avatar, and the rings give way. */
-@Composable
-private fun Person(loudness: StateFlow<Float>, model: Model, call: Call, modifier: Modifier = Modifier) {
-    val loud = loudness.collectAsState()
+    val stage = call.stage
+    val loud = component.loudness.collectAsState()
     val smoothLoud = animateFloatAsState(loud.value, rememberAppMotion().fastSpatial())
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val scrolls = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
-        if (maxHeight < RoomForRings) {
-            Row(
-                scrolls.padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CallAvatar(model, AvatarOnLowPage)
-                PersonWords(model, call, Alignment.Start, Modifier.weight(1f, fill = false))
-            }
-        } else {
-            Column(
-                scrolls.fillMaxWidth().padding(vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                CallHalo(model.tint(), call.stage.haloMotion, { smoothLoud.value }) { CallAvatar(model, AvatarOnPage) }
-                PersonWords(model, call, Alignment.CenterHorizontally)
-            }
+    CallPageFrame(
+        tint = model.tint(),
+        hasTopButtons = stage.runs,
+        onMinimize = component::onMinimizeClicked,
+        onChat = component::onChatClicked,
+        announcement = callAnnouncement(stage, model.seconds),
+        modifier = modifier,
+    ) {
+        CallPortrait(
+            CallPortraitWords(callName(model), callStatus(stage, model.seconds), callNote(model, stage)),
+            tint = model.tint(),
+            motion = stage.haloMotion,
+            loudness = { smoothLoud.value },
+            modifier = Modifier.weight(1f),
+            chip = if (stage is CallStage.Over) null else ({ Chip(call) }),
+        ) { size ->
+            CallAvatar(model, size)
         }
-    }
-}
-
-@Composable
-private fun PersonWords(model: Model, call: Call, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
-    val textAlign = if (alignment == Alignment.Start) TextAlign.Start else TextAlign.Center
-    Column(modifier, horizontalAlignment = alignment) {
-        Text(
-            callName(model),
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = textAlign,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            callStatus(call.stage, model.seconds),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = textAlign,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        Chip(call, Modifier.padding(top = 16.dp))
-        callNote(model, call.stage)?.let { note ->
-            Text(
-                note,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = textAlign,
-                modifier = Modifier.padding(top = 16.dp).widthIn(max = 300.dp),
-            )
-        }
+        Actions(component, call, Modifier.widthIn(max = CallDockDefaults.MaxWidth))
     }
 }
 
 /** One at a time: what is wrong goes before what is fine. */
 @Composable
-private fun Chip(call: Call, modifier: Modifier = Modifier) {
-    val stage = call.stage
+private fun Chip(call: Call) {
+    val talking = call.stage as? CallStage.Talking
     when {
-        stage is CallStage.Talking && stage.weak ->
-            CallChip(Res.drawable.ic_warning, stringResource(Res.string.call_chip_weak), modifier, bad = true)
-        stage is CallStage.Talking && call.muted ->
-            CallChip(Res.drawable.ic_mic_off, stringResource(Res.string.call_chip_muted), modifier)
-        stage !is CallStage.Over ->
-            CallChip(Res.drawable.ic_lock, stringResource(Res.string.call_chip_encrypted), modifier)
+        talking?.weak == true ->
+            CallChip(Res.drawable.ic_warning, stringResource(Res.string.call_chip_weak), bad = true)
+        talking != null && call.muted -> CallChip(Res.drawable.ic_mic_off, stringResource(Res.string.call_chip_muted))
+        else -> CallChip(Res.drawable.ic_lock, stringResource(Res.string.call_chip_encrypted))
     }
 }
 
@@ -281,23 +184,6 @@ private fun AfterCall(component: CallComponent, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** What a screen reader says when the call changes. The clock on the page would make it talk every second. */
-@Composable
-private fun Announcement(text: String) {
-    Box(
-        Modifier.size(1.dp).semantics {
-            contentDescription = text
-            liveRegion = LiveRegionMode.Assertive
-        },
-    )
-}
-
-private val AvatarOnPage = 136.dp
-private val AvatarOnLowPage = 96.dp
-private val RoomForRings = 320.dp
-private val ActionsMaxWidth = 480.dp
-private const val TINT_ALPHA = 0.5f
 
 @Composable
 private fun PagePreview(stage: CallStage, darkTheme: Boolean = false, muted: Boolean = false, seconds: Int = 0) {

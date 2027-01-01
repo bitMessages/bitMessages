@@ -31,6 +31,7 @@ import com.yet1other.bit.resources.call_strip_open
 import com.yet1other.bit.resources.call_unmute
 import com.yet1other.bit.resources.ic_call_end_filled
 import com.yet1other.bit.resources.ic_call_filled
+import com.yet1other.bit.resources.ic_graphic_eq_filled
 import com.yet1other.bit.resources.ic_mic
 import com.yet1other.bit.resources.ic_mic_off
 import com.yet1other.bit.resources.ic_warning
@@ -53,6 +54,8 @@ internal fun CallStrip(
     /** Null once it is over. */
     onEndClicked: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    endLabel: String = stringResource(Res.string.call_end_label),
+    speaking: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -75,7 +78,13 @@ internal fun CallStrip(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    painterResource(if (weak) Res.drawable.ic_warning else Res.drawable.ic_call_filled),
+                    painterResource(
+                        when {
+                            weak -> Res.drawable.ic_warning
+                            speaking -> Res.drawable.ic_graphic_eq_filled
+                            else -> Res.drawable.ic_call_filled
+                        },
+                    ),
                     contentDescription = null,
                     modifier = Modifier.size(AppTokens.Size.iconMedium),
                 )
@@ -96,7 +105,7 @@ internal fun CallStrip(
                 )
             }
             if (onEndClicked != null) {
-                StripButton(Res.drawable.ic_call_end_filled, stringResource(Res.string.call_end_label), onEndClicked)
+                StripButton(Res.drawable.ic_call_end_filled, endLabel, onEndClicked)
             }
         }
     }

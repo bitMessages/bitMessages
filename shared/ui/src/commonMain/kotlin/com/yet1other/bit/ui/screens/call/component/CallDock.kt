@@ -52,6 +52,10 @@ internal fun CallDock(modifier: Modifier = Modifier, buttons: @Composable RowSco
     }
 }
 
+internal object CallDockDefaults {
+    val MaxWidth = 480.dp
+}
+
 /** Mute. */
 @Composable
 internal fun MicrophoneButton(muted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
