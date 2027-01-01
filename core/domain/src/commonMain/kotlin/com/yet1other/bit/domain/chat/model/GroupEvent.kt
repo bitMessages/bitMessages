@@ -25,4 +25,7 @@ sealed interface GroupEvent {
 
     /** Also who declined. */
     data object Left : GroupEvent
+
+    /** And hosts it. */
+    data object CallStarted : GroupEvent
 }

@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.audio.call.CallLine
 import com.yet1other.bit.domain.audio.call.FrameDecoder
 import com.yet1other.bit.domain.audio.call.FrameEncoder
+import com.yet1other.bit.domain.call.Battery
 import com.yet1other.bit.domain.call.CallsSwitch
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.flow.Flow
@@ -88,6 +89,8 @@ internal interface HostAudio {
         }
 
     @Provides fun hostCallsSwitch(): CallsSwitch = CallsSwitch(on = false)
+
+    @Provides fun hostBattery(): Battery = Battery { false }
 
     @Provides
     fun hostDraftFolder(): DraftFolder =

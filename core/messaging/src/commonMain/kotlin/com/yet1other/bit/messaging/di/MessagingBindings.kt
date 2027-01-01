@@ -20,6 +20,7 @@ import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
+import com.yet1other.bit.messaging.GroupCalls
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
@@ -114,5 +115,7 @@ abstract class MessagingBindings {
         @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
 
         @Provides fun provideCalls(messaging: DefaultMessaging): Calls = messaging.calls
+
+        @Provides fun provideGroupCalls(messaging: DefaultMessaging): GroupCalls = messaging.groupCalls
     }
 }

@@ -9,6 +9,7 @@ import com.yet1other.bit.audio.AudioGate
 import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.androidMicrophoneAccess
+import com.yet1other.bit.audio.call.AndroidBattery
 import com.yet1other.bit.audio.call.AndroidCallAudio
 import com.yet1other.bit.audio.call.RoomForCalls
 import com.yet1other.bit.audio.wav.WavJoiner
@@ -21,6 +22,7 @@ import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.call.Battery
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -65,5 +67,7 @@ abstract class AndroidAudioBindings {
         @SingleIn(AppScope::class)
         @Provides
         fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
+
+        @Provides fun provideBattery(context: Context): Battery = AndroidBattery(context)
     }
 }

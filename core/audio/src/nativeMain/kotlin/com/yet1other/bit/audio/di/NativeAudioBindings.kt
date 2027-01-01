@@ -7,6 +7,7 @@ import com.yet1other.bit.audio.NativeAudioPlayer
 import com.yet1other.bit.audio.NativeAudioRecorder
 import com.yet1other.bit.audio.NativeDraftFolder
 import com.yet1other.bit.audio.NativeSpeechCodec
+import com.yet1other.bit.audio.call.NativeBattery
 import com.yet1other.bit.audio.call.NativeCallAudio
 import com.yet1other.bit.audio.call.RoomForCalls
 import com.yet1other.bit.audio.nativeMicrophoneAccess
@@ -20,6 +21,7 @@ import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.call.Battery
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -58,5 +60,7 @@ abstract class NativeAudioBindings {
             WavJoiner(writes, dispatcher = dispatchers.io)
 
         @SingleIn(AppScope::class) @Provides fun provideMicrophoneAccess(): MicrophoneAccess = nativeMicrophoneAccess()
+
+        @Provides fun provideBattery(): Battery = NativeBattery()
     }
 }
