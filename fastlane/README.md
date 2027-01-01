@@ -65,6 +65,10 @@ profile and the upload key belong to this app.
 
 ## Tag-driven releases (`.github/workflows/release.yml`)
 
+Before the tag, change the version in two places: `app.version` in `gradle.properties` and `MARKETING_VERSION` in
+`app/iosApp/Configuration/Config.xcconfig`. `scripts/check-version.sh` compares them on every pull request, and the release
+stops before it builds anything when the tag is not `v` + `app.version`. Local builds show this version too.
+
 `git tag v1.2.3 && git push origin v1.2.3` starts the Android and iOS jobs. The tag gives the version name, the
 run number + 1000 the version code / build number: 1001 for the first run. The numbers below are left for bundles
 uploaded by hand.

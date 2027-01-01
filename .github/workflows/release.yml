@@ -19,6 +19,10 @@ jobs:
       version_name: ${{ steps.v.outputs.version_name }}
       version_code: ${{ steps.v.outputs.version_code }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Both apps are built after this job, so a wrong tag uploads nothing.
+      - name: The tag is the version of the apps
+        run: scripts/check-version.sh "$GITHUB_REF_NAME"
       - id: v
         run: |
           echo "version_name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
