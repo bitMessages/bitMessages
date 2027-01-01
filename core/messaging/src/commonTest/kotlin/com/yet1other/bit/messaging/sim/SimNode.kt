@@ -735,6 +735,7 @@ internal fun groupNode(
     seed: Long,
     wrapRouter: (MeshRouter) -> MeshRouter = { it },
     wrapGroups: (GroupDao) -> GroupDao = { it },
+    callAudio: CallAudio? = null,
 ) =
     SimNode(
         name,
@@ -743,5 +744,6 @@ internal fun groupNode(
         seed,
         wrapRouter = wrapRouter,
         wrapGroups = wrapGroups,
+        callAudio = callAudio,
         capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS),
     )

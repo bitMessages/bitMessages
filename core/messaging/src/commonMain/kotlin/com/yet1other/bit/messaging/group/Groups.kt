@@ -60,7 +60,7 @@ internal class Groups(
     override val reachable: StateFlow<Set<PeerId>>,
     private val enqueued: suspend (MessageId, PeerId) -> Unit,
     /** How the calls of the groups go that others host. */
-    onCall: (chatId: Long, GroupCallWord) -> Unit = { _, _ -> },
+    onCall: (chatId: Long, GroupCallWord) -> Unit,
 ) : GroupMessaging, GroupInput {
 
     private sealed interface Incoming {

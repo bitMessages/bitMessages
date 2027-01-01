@@ -54,6 +54,7 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
+import com.yet1other.bit.messaging.GroupCalls
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
@@ -66,6 +67,7 @@ import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.call.CallEngine
 import com.yet1other.bit.messaging.call.CallRun
+import com.yet1other.bit.messaging.call.group.GroupCallEngine
 import com.yet1other.bit.messaging.call.toRow
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
@@ -79,7 +81,9 @@ import com.yet1other.bit.messaging.file.FileTransfer
 import com.yet1other.bit.messaging.file.model.TransferCounters
 import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups
+import com.yet1other.bit.messaging.group.othersIn
 import com.yet1other.bit.messaging.inbox.Inbox
+import com.yet1other.bit.messaging.inner.CallPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.live.AnnounceSchedule
 import com.yet1other.bit.messaging.live.AnnounceSequence
@@ -249,10 +253,12 @@ class DefaultMessaging(
             wall,
             random,
         )
-    private val callEngine =
+    private val callScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
+    private val callSoundScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
+    private val callEngine: CallEngine =
         CallEngine(
-            CoroutineScope(scope.coroutineContext + ownerDispatcher()),
-            CoroutineScope(scope.coroutineContext + ownerDispatcher()),
+            callScope,
+            callSoundScope,
             callAudio,
             isBlocked = blocks::contains,
             write = { record ->
@@ -262,7 +268,19 @@ class DefaultMessaging(
             clock,
             wall,
             random,
-            elsewhere = { false },
+            elsewhere = { groupCallEngine.busy },
+        )
+    private val groupCallEngine: GroupCallEngine =
+        GroupCallEngine(
+            callScope,
+            callSoundScope,
+            callAudio,
+            callEngine,
+            members = { chatId -> groupRows.othersIn(chatId) },
+            say = { chatId, word -> groupEngine.sayCall(chatId, word) },
+            isBlocked = blocks::contains,
+            clock,
+            random,
         )
     private val liveFeed = LiveFeed(clock)
 
@@ -277,6 +295,10 @@ class DefaultMessaging(
     /** One for the process, over every run. */
     val calls: Calls
         get() = callEngine
+
+    /** One for the process, over every run. */
+    val groupCalls: GroupCalls
+        get() = groupCallEngine
 
     @kotlin.concurrent.Volatile private var stack: Stack? = null
 
@@ -323,7 +345,7 @@ class DefaultMessaging(
      */
     private val outboxLock = Mutex()
 
-    private val groupEngine =
+    private val groupEngine: Groups =
         Groups(
             // A turn that fails is the matter of whoever asked for it.
             CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + ownerDispatcher()),
@@ -338,6 +360,7 @@ class DefaultMessaging(
             outboxLock,
             reachable.asStateFlow(),
             enqueued = { id, peer -> deliveryNow()?.offerUntilTaken(DeliveryEvent.Enqueued(id, peer)) },
+            onCall = groupCallEngine::heardOf,
         )
 
     /** One for the process, over every run. */
@@ -491,6 +514,10 @@ class DefaultMessaging(
         }
     }
 
+    private fun receivedCall(from: PeerId, call: CallPayload) {
+        if (!groupCallEngine.received(from, call)) callEngine.received(from, call)
+    }
+
     private suspend fun build(keys: IdentityKeys, run: Run) {
         val scope = run.scope
         val self = PeerId.of(keys.peerId)
@@ -547,13 +574,15 @@ class DefaultMessaging(
                 isBlocked = blocks::contains,
                 files = offers,
                 verify = verifier::received,
-                calls = callEngine::received,
+                calls = ::receivedCall,
                 groups = groupEngine,
                 toDelivery = delivery::offer,
                 entriesClosed = delivery::offerUntilTaken,
             )
         verifier.attach(session, scope)
-        callEngine.attach(CallRun(self, session, mesh, scope), blocks.peers)
+        val callRun = CallRun(self, session, mesh, scope)
+        callEngine.attach(callRun, blocks.peers)
+        groupCallEngine.attach(callRun)
         // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
         groupEngine.attach(GroupRun(sealed, mesh, reachable, scope))
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -712,6 +741,7 @@ class DefaultMessaging(
         stack = null
         // While there are links: the other side hears that it is over, and the microphone is off before a wipe goes on.
         callEngine.end()
+        groupCallEngine.end()
         // The stack runs on meanwhile, so acks that still come in count.
         if (run.linksStarted) radio?.close()
         run.job.cancelAndJoin()
@@ -730,6 +760,7 @@ class DefaultMessaging(
         }
         verifier.detach()
         callEngine.detach()
+        groupCallEngine.detach()
         groupEngine.detach()
         chunks = null
         mutableMovingFiles.value = emptySet()
@@ -874,6 +905,7 @@ class DefaultMessaging(
             typingLock.withLock { typingSent.remove(peer) }
             verifier.blocked(peer)
             callEngine.blocked(peer)
+            groupCallEngine.blocked(peer)
             true
         }
     }

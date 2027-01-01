@@ -275,9 +275,9 @@ internal class CallEngine(
         open(effect.speaker, effect.muted)
     }
 
-    private companion object {
-        const val FULL_PAUSE_MS = 50L
-        const val CHECK_MS = 2_000L
+    companion object {
+        private const val FULL_PAUSE_MS = 50L
+        private const val CHECK_MS = 2_000L
 
         /** How long the end of a call may hold the stop of the mesh, which a wipe waits for. */
         const val END_MS = 300L
