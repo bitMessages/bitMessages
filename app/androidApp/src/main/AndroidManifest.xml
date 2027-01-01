@@ -25,7 +25,7 @@
     <!-- API 31+, granted without a question: no other app's window lies over the emergency wipe screen (C11). -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
-    <!-- Voice messages: the recorder asks for it the first time the mic is held. -->
+    <!-- Voice messages and calls: asked for the first time the mic is held, or at the first call. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- The QR scanner of verification, asked for when it opens. Declared, it is also needed to open the camera app from a chat. -->
     <uses-permission android:name="android.permission.CAMERA" />

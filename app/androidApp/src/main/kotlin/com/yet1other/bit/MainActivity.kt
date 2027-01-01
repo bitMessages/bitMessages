@@ -10,6 +10,7 @@ import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.arkivanov.decompose.retainedComponent
+import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
@@ -129,10 +130,18 @@ class MainActivity : ComponentActivity() {
             launch?.openWipe()
             return
         }
+        // "Accept" of a call notification: the page of the call asks for the microphone if it has to.
+        if (intent.action == AndroidCallNotifications.ACTION_ACCEPT) {
+            if (ready && app.callNotifications.isAccept(intent)) launch?.call()?.onAcceptClicked()
+            return
+        }
         // The tree keeps it while the database is closed.
         val link = chatLink(intent)
         if (link != null) launch?.openLink(link) else if (ready) intent.dataString?.let(app.debugLinks)
     }
+
+    private fun LaunchComponent.call(): CallComponent? =
+        (stack.value.active.instance as? LaunchComponent.Child.Main)?.root?.callSlot?.value?.child?.instance
 
     private companion object {
         const val ACTION_EMERGENCY_WIPE = "com.yet1other.bit.action.EMERGENCY_WIPE"

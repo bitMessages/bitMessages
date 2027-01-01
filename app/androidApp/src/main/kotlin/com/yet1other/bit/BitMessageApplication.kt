@@ -8,6 +8,8 @@ import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.MessageActions
+import com.yet1other.bit.notifications.call.CallNotifier
+import com.yet1other.bit.notifications.call.announceCalls
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.androidBluetoothAccess
 import com.yet1other.bit.permissions.androidNotificationAccess
@@ -17,10 +19,13 @@ import com.yet1other.bit.ui.common.AppNotificationTexts
 class BitMessageApplication : Application() {
     val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
     internal val messageNotifications by lazy { AndroidMessageNotifications(this) }
+    internal val callNotifications by lazy { AndroidCallNotifications(this) { graph.randomBytes } }
 
     /** "Reply" and "Mark as read" of a notification ([MessageActionReceiver]). Null while there is no graph. */
     internal var messageActions: MessageActions? = null
         private set
+
+    private var callNotifier: CallNotifier? = null
 
     /**
      * The first use starts the launch, before anything else touches the database (package A). Until its answer, and
@@ -52,6 +57,8 @@ class BitMessageApplication : Application() {
                 locked = phoneLocked(),
                 texts = AppNotificationTexts,
             )
+        callNotifier = app.graph.announceCalls(callNotifications, CallRingtone(this), meshService.radioState.inFront)
+        callService.follow()
     }
 
     /**
@@ -61,6 +68,8 @@ class BitMessageApplication : Application() {
     private fun closed() {
         messageActions?.end()
         messageActions = null
+        callNotifier?.end()
+        callNotifier = null
     }
 
     val start: AppStart
@@ -69,6 +78,7 @@ class BitMessageApplication : Application() {
     /** Only over [AppStart.Ready]. */
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }
     internal val meshService = MeshServiceHost(this)
+    internal val callService = CallServiceHost(this)
     val debugLinks: (String) -> Unit by lazy { BuildMode.debugLinks(graph) }
 
     /**
