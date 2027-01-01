@@ -23,4 +23,86 @@
     <string name="call_length_seconds">%1$d s</string>
     <string name="call_length_minutes">%1$d min %2$d s</string>
     <string name="call_length_hours">%1$d h %2$d min</string>
+
+    <!-- The call button in a chat and in the list of people. 1: a name. -->
+    <string name="call_button">Call</string>
+    <string name="call_button_person">Call %1$s</string>
+
+    <!-- The page of a call: what is going on, under the name. -->
+    <string name="call_status_calling">Calling…</string>
+    <string name="call_status_incoming">Bluetooth call</string>
+    <string name="call_status_connecting">Connecting…</string>
+    <!-- A screen reader says it once they talk; the page shows the time instead. -->
+    <string name="call_status_talking">In a call</string>
+    <string name="call_status_no_answer">No answer</string>
+    <string name="call_status_declined">Call declined</string>
+    <string name="call_status_busy">In another call</string>
+    <string name="call_status_not_started">The call could not start</string>
+    <string name="call_status_lost">Connection lost</string>
+    <!-- 1: how long they talked, "2:14". -->
+    <string name="call_status_ended">Call ended · %1$s</string>
+    <!-- Under the status. 1: a name. -->
+    <string name="call_note_no_answer">%1$s did not pick up in 30 seconds.</string>
+    <string name="call_note_busy">Try again in a few minutes.</string>
+    <string name="call_note_not_started">One of the phones could not prepare the sound.</string>
+    <!-- 1: how long they talked, "2 min 14 s". -->
+    <string name="call_note_lost">You talked for %1$s. Move closer and call again.</string>
+    <string name="call_note_lost_early">Move closer and call again.</string>
+
+    <!-- The chips of the page. -->
+    <string name="call_chip_encrypted">Encrypted · phone to phone</string>
+    <string name="call_chip_weak">Weak connection. Move closer</string>
+    <string name="call_chip_muted">Your microphone is off</string>
+
+    <!-- Its buttons. -->
+    <string name="call_controls">Call controls</string>
+    <string name="call_speaker">Speaker</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_unmute">Unmute</string>
+    <string name="call_end">End</string>
+    <string name="call_end_label">End the call</string>
+    <string name="call_cancel">Cancel</string>
+    <string name="call_cancel_label">Cancel the call</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_accept">Accept</string>
+    <string name="call_reply">Reply with a message</string>
+    <string name="call_again">Call again</string>
+    <string name="call_send_voice">Send a voice message</string>
+    <string name="call_close">Close</string>
+    <string name="call_minimize">Minimize the call</string>
+    <string name="call_open_chat">Open the chat</string>
+
+    <!-- The strip and the floating tile, while the page is minimized. 1: a name. 2: how long they talk, or the status. -->
+    <string name="call_strip_weak">Weak connection · %1$s</string>
+    <string name="call_strip_label">Call with %1$s, %2$s</string>
+    <string name="call_strip_open">Open the call</string>
+    <string name="call_tile_hide">Hide the tile</string>
+
+    <!-- The sheets that ask before and during a call. -->
+    <string name="call_question_not_now">Not now</string>
+    <string name="call_question_microphone_title">Allow the microphone</string>
+    <string name="call_question_microphone_text">bitMessages turns the microphone on only during a call. Calls are not recorded.</string>
+    <string name="call_question_microphone_confirm">Continue</string>
+    <string name="call_question_microphone_off_title">The microphone is off</string>
+    <string name="call_question_microphone_off_text">To call, allow the microphone for bitMessages in the phone settings.</string>
+    <!-- 1: a name. -->
+    <string name="call_question_range_title">%1$s is not in range</string>
+    <string name="call_question_range_text">Calls go straight from phone to phone over Bluetooth. Move closer and the call button turns on.</string>
+    <string name="call_question_record">Record a voice message</string>
+    <string name="call_question_mesh_title">Bluetooth mesh is off</string>
+    <string name="call_question_mesh_text">Turn it on to call people near you.</string>
+    <string name="call_question_mesh_confirm">Turn on</string>
+    <!-- 1: a name. -->
+    <string name="call_question_update_title">%1$s needs an update</string>
+    <string name="call_question_update_text">Calls work when both phones have the newest bitMessages.</string>
+    <string name="call_question_phone_title">This phone cannot make calls</string>
+    <string name="call_question_phone_text">It cannot prepare the sound fast enough. Messages and files work as before.</string>
+    <!-- 1: a name. -->
+    <string name="call_question_leave_title">Leave the call with %1$s?</string>
+    <string name="call_question_leave_text">You can be in one call at a time.</string>
+    <string name="call_question_leave_confirm">Leave and call</string>
+    <string name="call_question_stay">Stay in the call</string>
+    <string name="call_question_long_title">Still talking?</string>
+    <string name="call_question_long_text">You have been in this call for 1 hour. Without an answer it ends in 1 minute.</string>
+    <string name="call_question_long_confirm">Continue</string>
 </resources>

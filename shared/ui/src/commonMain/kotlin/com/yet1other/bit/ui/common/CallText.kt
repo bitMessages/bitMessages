@@ -19,6 +19,7 @@ import com.yet1other.bit.resources.ic_call_missed
 import com.yet1other.bit.resources.ic_call_missed_outgoing
 import com.yet1other.bit.resources.ic_call_received
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,3 +62,10 @@ internal val PastCall.iconColor: Color
             talked > Duration.ZERO || outcome == CallOutcome.Ended -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
+
+/** How long a call goes on, as a clock: "0:07", "2:14", "1:02:14". */
+internal fun callClock(seconds: Int): String =
+    seconds.seconds.toComponents { hours, minutes, rest, _ ->
+        val end = rest.toString().padStart(2, '0')
+        if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$end" else "$minutes:$end"
+    }
