@@ -7,6 +7,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
+import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
@@ -32,6 +33,9 @@ interface RootComponent : BackHandlerOwner {
 
     /** C11 over the stack, or nothing. */
     val wipeSlot: Value<ChildSlot<*, WipeComponent>>
+
+    /** The call of this phone over the whole app, under C11; empty while there is none. */
+    val callSlot: Value<ChildSlot<*, CallComponent>>
 
     /** Opens C11 (Settings > Emergency wipe, the Android app shortcut, the iOS quick action). */
     fun openWipe()

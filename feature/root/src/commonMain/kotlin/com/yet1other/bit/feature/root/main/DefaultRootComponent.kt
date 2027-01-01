@@ -18,11 +18,13 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.main.store.RootStore
@@ -30,6 +32,8 @@ import com.yet1other.bit.feature.root.main.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -37,6 +41,7 @@ internal class DefaultRootComponent(
     componentContext: ComponentContext,
     startLink: AppLink?,
     private val factories: RootFactories,
+    private val calls: CallRepository,
     storeFactory: RootStoreFactory,
 ) : RootComponent, ComponentContext by componentContext {
 
@@ -69,6 +74,36 @@ internal class DefaultRootComponent(
         ) { _, context ->
             factories.wipe(context, ::onWipeOutput)
         }
+
+    private val callNavigation = SlotNavigation<CallConfig>()
+
+    override val callSlot: Value<ChildSlot<*, CallComponent>> =
+        childSlot(
+            source = callNavigation,
+            // No call lives longer than the process.
+            serializer = null,
+            key = "call",
+            // The call has Back of its own: it makes the page small and never ends the call.
+            handleBackButton = false,
+        ) { config, context ->
+            factories.call(context, config.id, ::onCallOutput)
+        }
+
+    private fun onCallOutput(output: CallComponent.Output) {
+        val tabs = (stack.value.active.instance as? RootComponent.Child.Tab)?.component ?: return
+        when (output) {
+            is CallComponent.Output.OpenChat ->
+                if (output.withRecorder) tabs.openRecorder(output.id) else tabs.openChat(output.id)
+        }
+    }
+
+    /** One component for each call, for as long as there is one. */
+    private suspend fun followCalls() {
+        calls.call
+            .map { it?.id }
+            .distinctUntilChanged()
+            .collect { id -> if (id == null) callNavigation.dismiss() else callNavigation.activate(CallConfig(id)) }
+    }
 
     override fun openWipe() {
         if (wipeSlot.value.child == null) wipeNavigation.activate(WipeConfig)
@@ -109,7 +144,9 @@ internal class DefaultRootComponent(
     private fun waitingChatId(): Long? = (top() as? Config.Waiting)?.startChatId
 
     init {
-        coroutineScope().launch {
+        val scope = coroutineScope()
+        scope.launch { followCalls() }
+        scope.launch {
             store.labels.collect { label ->
                 when (label) {
                     is RootStore.Label.OpenChat ->
@@ -173,6 +210,9 @@ internal class DefaultRootComponent(
 
     @Serializable private data object WipeConfig
 
+    /** [id]: of the call. */
+    private data class CallConfig(val id: Long)
+
     /**
      * The chat the app was asked for goes from [Waiting] to [Tab] when the identity is ready. It waits here and not in
      * the store, because the stack saves it (ADR-057). A state saved before 2026-12-23 has none.
@@ -194,13 +234,15 @@ internal class RootFactories(
     val onboarding: OnboardingComponent.Factory,
     val tab: TabComponent.Factory,
     val wipe: WipeComponent.Factory,
+    val call: CallComponent.Factory,
 )
 
 @Inject
 internal class DefaultRootComponentFactory(
     private val factories: RootFactories,
+    private val calls: CallRepository,
     private val storeFactory: RootStoreFactory,
 ) : RootComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent =
-        DefaultRootComponent(componentContext, startLink, factories, storeFactory)
+        DefaultRootComponent(componentContext, startLink, factories, calls, storeFactory)
 }

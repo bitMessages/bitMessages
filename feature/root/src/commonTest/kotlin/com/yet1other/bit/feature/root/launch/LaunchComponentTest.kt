@@ -16,6 +16,7 @@ import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
@@ -391,6 +392,7 @@ class LaunchComponentTest {
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
+        override val callSlot: Value<ChildSlot<*, CallComponent>> = MutableValue(ChildSlot<Unit, CallComponent>())
 
         override fun onBackClicked() = Unit
 

@@ -15,6 +15,7 @@ import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
+import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.main.RootComponent
@@ -76,6 +77,7 @@ class RootTransitionTest {
         override val theme = MutableValue(ThemeMode.System)
         override val appearance = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Any, WipeComponent>())
+        override val callSlot: Value<ChildSlot<*, CallComponent>> = MutableValue(ChildSlot<Unit, CallComponent>())
         override val backHandler: BackHandler = BackDispatcher()
 
         /** The root's stack always holds one screen. */
@@ -112,6 +114,8 @@ class RootTransitionTest {
         override fun openSettings() = Unit
 
         override fun openChat(id: ChatId, invited: Boolean) = Unit
+
+        override fun openRecorder(id: ChatId) = Unit
 
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
