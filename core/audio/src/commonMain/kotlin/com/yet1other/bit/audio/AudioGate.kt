@@ -5,11 +5,14 @@ import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.AudioShutdown
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 
 /**
  * The graph's one [player] and one [recorder], made from the platform's, behind the wipe's [AudioShutdown]. Until
- * [shutDown] they only pass every call on. Main thread, as the platform parts.
+ * [shutDown] they only pass every call on, but for the time in which a call has the sound of the phone ([giveWay]).
+ * Main thread, as the platform parts; [takeBack] is for any.
  */
 internal class AudioGate(
     private val platformPlayer: AudioPlayer,
@@ -20,19 +23,28 @@ internal class AudioGate(
 
     private var shut = false
 
+    /** Calls that have the sound. More than one only for the moment in which one takes it from the other. */
+    private val calls = MutableStateFlow(0)
+    private val closed: Boolean
+        get() = shut || calls.value > 0
+
     /** A part is being recorded: [AudioRecorder.start] succeeded and [AudioRecorder.stop] has not answered it yet. */
     private var recording = false
+
+    /** What [AudioRecorder.stop] answers for the part that a call ended. */
+    private var kept: Boolean? = null
     private val stopped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     val player: AudioPlayer =
         object : AudioPlayer by platformPlayer {
-            override fun play(path: String, fromMs: Long): Boolean = !shut && platformPlayer.play(path, fromMs)
+            override fun play(path: String, fromMs: Long): Boolean = !closed && platformPlayer.play(path, fromMs)
         }
 
     val recorder: AudioRecorder =
         object : AudioRecorder {
             override fun start(path: String): Boolean {
-                if (shut) return false
+                if (closed) return false
+                kept = null
                 return platformRecorder.start(path).also { recording = it }
             }
 
@@ -40,12 +52,34 @@ internal class AudioGate(
 
             override fun stop(): Boolean {
                 if (shut) return false
+                kept?.let {
+                    kept = null
+                    return it
+                }
                 recording = false
                 return platformRecorder.stop()
             }
 
             override val interruptions: Flow<Unit> = merge(platformRecorder.interruptions, stopped)
         }
+
+    /** A call takes the sound: what plays or is recorded ends, and nothing starts before [takeBack]. False: shut. */
+    fun giveWay(): Boolean {
+        if (shut) return false
+        calls.update { it + 1 }
+        platformPlayer.stop()
+        if (recording) {
+            recording = false
+            kept = platformRecorder.stop()
+            stopped.tryEmit(Unit)
+        }
+        return true
+    }
+
+    /** One for each [giveWay]. */
+    fun takeBack() {
+        calls.update { it - 1 }
+    }
 
     override fun shutDown() {
         if (shut) return
