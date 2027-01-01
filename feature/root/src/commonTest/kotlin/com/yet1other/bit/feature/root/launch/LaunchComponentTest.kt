@@ -358,6 +358,22 @@ class LaunchComponentTest {
         }
     }
 
+    /** The count of the screens starts again in a new process, and the restored one still has its number. */
+    @Test
+    fun aWipeAfterARestoreStillMakesANewRoot() {
+        val saved = process(null, ready()) { it.show(ready(restoresState = false)) }
+
+        process(saved, ready()) { launch ->
+            val restored = roots.last()
+
+            launch.show(ready(restoresState = false))
+
+            assertNotSame<Any>(restored, assertIs<Child.Main>(launch.stack.value.active.instance).root)
+            assertEquals(Lifecycle.State.DESTROYED, restored.lifecycle.state)
+            assertEquals(1, launch.stack.value.items.size)
+        }
+    }
+
     private class FakeRoot(context: ComponentContext, val startLink: AppLink?) :
         RootComponent, ComponentContext by context {
         var wipesOpened = 0

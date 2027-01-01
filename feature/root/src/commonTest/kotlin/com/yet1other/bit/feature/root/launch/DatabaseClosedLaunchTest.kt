@@ -266,6 +266,38 @@ class DatabaseClosedLaunchTest {
         assertEquals(Why.Damaged, launch.closed.model.value.why)
     }
 
+    /**
+     * Apple goes on after a wipe, and the phone may not give the new app its database. The C11 that did the wipe is
+     * done: a new one over the closed screen would ask for a hold again.
+     */
+    @Test
+    fun aWipeOfTheAppLeavesNoC11OverAClosedDatabase() = test {
+        val launch = launch(ready())
+        assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipe.value =
+            ChildSlot(com.arkivanov.decompose.Child.Created(Unit, Erased()))
+
+        launch.show(closed(Why.NotReady))
+
+        assertEquals(Why.NotReady, launch.closed.model.value.why)
+        assertEquals(1, launch.stack.value.items.size)
+    }
+
+    /** Also when the screen under C11 said the same before. */
+    @Test
+    fun aWipeFromAClosedDatabaseLeavesNoC11OverTheNextOne() = test {
+        for (next in listOf(Why.NotReady, Why.NotNow)) {
+            val done = Erased()
+            val launch = launch(Start.DatabaseClosed(Why.NotReady, { _, _ -> done }) { error("no try") })
+            launch.openWipe()
+            assertIs<Child.Erase>(launch.shown)
+
+            launch.show(closed(next))
+
+            assertEquals(next, launch.closed.model.value.why)
+            assertEquals(1, launch.stack.value.items.size)
+        }
+    }
+
     /** The whole file is read first, which takes a while; the same answer again is the same screen. */
     @Test
     fun aDamagedDatabaseIsTriedAgainAndOpensWhenItIsWhole() = test {
@@ -388,6 +420,12 @@ class DatabaseClosedLaunchTest {
         launch.show(app)
 
         assertSame(root, assertIs<Child.Main>(launch.shown).root)
+    }
+
+    /** C11 once the erase has run: it shows that to the end. */
+    private class Erased : WipeComponent by PreviewWipeComponent() {
+        override val model: Value<WipeComponent.Model> =
+            MutableValue(WipeComponent.Model(WipeComponent.State.Erasing, holdMillis = 3_000))
     }
 
     private class Root(context: ComponentContext) : RootComponent, ComponentContext by context {

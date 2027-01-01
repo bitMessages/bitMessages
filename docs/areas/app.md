@@ -245,6 +245,9 @@
 - 2026-12-30: Never call `setContent` from a coroutine that `Dispatchers.Main.immediate` resumed (the default of `lifecycleScope`): `stringResource` blocks the thread, its continuation waits in the queue of that resumption, and the window stays empty for ever, with no crash. Use `Dispatchers.Main` or call it directly.
 - 2026-12-30: To test the launch, hold it back: a `delay` in the `open` of `AndroidAppStart.kt`. Kill the process with `run-as <package> kill -9`; `am kill` does nothing while the mesh service runs.
 - 2026-12-30: The picture of the app switcher shows no chat. iOS: `SwitcherCover.swift` covers each scene from `didEnterBackground` to `willEnterForeground`, not at `willDeactivate`, which also comes under Control Center and permission questions. So while the switcher is opened from the app, the live screen is still there; the stored picture is covered. Android 13+: `setRecentsScreenshotEnabled(false)`. No `FLAG_SECURE`: it would also forbid screenshots.
+- 2027-01-01: A number that tells saved navigation configurations apart (`Config.Main(generation)`) counts on from the restored one. Counted from 0 in each process, `replaceAll` meets an equal configuration and keeps the old child.
+- 2027-01-01: C11 is not dismissed on `Wiped`: the screens under it are over a sealed database. `LaunchComponent.show` keeps an open C11 in front only while its state is not `Erasing`.
+- 2027-01-01: A radio generation gets the newest `AdapterChanged` first (`RadioSwitch`): the platform radio says it only on a change. Anything else it says only on a change needs the same.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
