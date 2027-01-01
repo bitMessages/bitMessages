@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.ReceivedGroupPacket
 import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.group.model.GroupCallWord
 import com.yet1other.bit.messaging.group.model.GroupCounters
 import com.yet1other.bit.messaging.group.model.GroupJob
 import com.yet1other.bit.messaging.inner.GroupPayload
@@ -58,6 +59,8 @@ internal class Groups(
     private val outboxLock: Mutex,
     override val reachable: StateFlow<Set<PeerId>>,
     private val enqueued: suspend (MessageId, PeerId) -> Unit,
+    /** How the calls of the groups go that others host. */
+    onCall: (chatId: Long, GroupCallWord) -> Unit = { _, _ -> },
 ) : GroupMessaging, GroupInput {
 
     private sealed interface Incoming {
@@ -77,8 +80,10 @@ internal class Groups(
             on,
             onHave = { epoch, peer, counters -> sync.heard(epoch, peer, counters) },
             onLeft = { lists.left(it) },
+            onCall = { epoch, host, call -> calls.heard(epoch, host, call) },
         )
     private val sync: GroupSync = GroupSync(on) { texts }
+    private val calls: GroupCallWords = GroupCallWords(on, texts, onCall)
     private val lists =
         GroupLists(on, texts, nickname) { answer, store ->
             // Only around the transaction: a private send waits for it.
@@ -360,6 +365,11 @@ internal class Groups(
             farewells += farewell
             on.soon(GroupJob.Farewell, 0)
         }
+    }
+
+    /** How the call goes that this phone hosts in the chat. */
+    suspend fun sayCall(chatId: Long, word: GroupCallWord) {
+        on.tryTurn("say how a call goes") { calls.say(chatId, word) }
     }
 
     private suspend fun sayFarewell() {

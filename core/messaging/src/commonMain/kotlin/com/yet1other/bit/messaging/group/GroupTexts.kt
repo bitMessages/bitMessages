@@ -45,6 +45,8 @@ internal class GroupTexts(
     private val onHave: suspend (GroupEpoch, PeerId, Map<Int, Long>) -> Unit,
     /** Somebody left a group of ours. */
     private val onLeft: suspend (GroupNow) -> Unit,
+    /** A member says how the call goes that it hosts. */
+    private val onCall: suspend (GroupEpoch, GroupMate, GroupInner.Call) -> Unit,
 ) {
     private val epochs
         get() = on.epochs
@@ -385,27 +387,23 @@ internal class GroupTexts(
                 .associate { it.toPair() } + if (floor > 0) mapOf(epoch.me to floor) else emptyMap()
         // From the next word of the others on it looks as if they had it.
         if (floor > 0) on.rows.lose(epoch.chatId, epoch.epoch, floor)
+        if (sayState(epoch, GroupInner.Have(counters.toList().sortedBy { it.first }.toMap())) is BroadcastResult.Sent) {
+            on.count { it.copy(haves = it.haves + 1) }
+            epoch.saysFloor = false
+        }
+    }
+
+    /** On the state chain: whoever does not hear it now never does. */
+    suspend fun sayState(epoch: GroupEpoch, inner: GroupInner): BroadcastResult {
         // Not in the turn that moved the other chain: that is enough of hashing for one.
         if (epoch.isStateBehind) epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
         epoch.isStateBehind = false
         val (counter, ciphertext) =
             epochs.take(epoch, GroupChain.State, 1).used { (key) ->
-                key.counter to
-                    epoch.people
-                        .getValue(epoch.me)
-                        .sender
-                        .seal(
-                            GroupChain.State,
-                            key,
-                            GroupPadding.pad(
-                                GroupInner.encode(GroupInner.Have(counters.toList().sortedBy { it.first }.toMap())),
-                            ),
-                        )
+                val padded = GroupPadding.pad(GroupInner.encode(inner))
+                key.counter to epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, padded)
             }
-        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, counter, ciphertext) is BroadcastResult.Sent) {
-            on.count { it.copy(haves = it.haves + 1) }
-            epoch.saysFloor = false
-        }
+        return on.say(epoch.tagKey, epoch.headKey, GroupChain.State, counter, ciphertext)
     }
 
     /** Up to here nobody can have anything of this phone any more: it is over 72 h old. */
@@ -536,6 +534,7 @@ internal class GroupTexts(
                 inner.counters[index]?.let { skip(epoch, index, it) }
                 heard(epoch, index, inner.counters - index)
             }
+            if (inner is GroupInner.Call) onCall(epoch, mate, inner)
             return false
         }
         // After a jump what is between is given up: nobody nearby has it.
@@ -630,6 +629,7 @@ internal class GroupTexts(
                     GroupContent.Text(text(counter, "", null, packet.timestampMs, 1, GroupMessageKind.UNKNOWN))
                 else GroupContent.Nothing
             is GroupInner.Have,
+            is GroupInner.Call,
             null -> GroupContent.Nothing
         }
     }

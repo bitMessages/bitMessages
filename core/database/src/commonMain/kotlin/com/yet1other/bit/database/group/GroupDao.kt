@@ -95,6 +95,9 @@ interface GroupDao {
         membership: String? = null,
     ): Boolean
 
+    /** [line] is of a call, and written once by its id. False: this phone is not in the group. */
+    suspend fun called(chatId: Long, line: NewGroupLine): Boolean
+
     /** The creator took this phone out with [revision]. False when it is out already. */
     suspend fun removed(chatId: Long, revision: Long, line: NewGroupLine, nowMs: Long): Boolean
 

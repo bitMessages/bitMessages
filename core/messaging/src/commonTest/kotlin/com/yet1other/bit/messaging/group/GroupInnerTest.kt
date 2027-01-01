@@ -71,6 +71,19 @@ class GroupInnerTest {
         assertEquals(0, read<GroupInner.Unknown>("90ffffffff").skipped)
     }
 
+    @Test
+    fun aCallSaysWhoIsInItAndNobodyWhenItIsOver() {
+        val hex = "84" + "81080000000000000007" + "82040000003d" + "83020005"
+        assertEquals(hex, GroupInner.encode(GroupInner.Call(7, seconds = 61, people = listOf(0, 5))).toHex())
+        val call = read<GroupInner.Call>(hex)
+        assertEquals(listOf(7L, 61L), listOf(call.id, call.seconds))
+        assertEquals(listOf(0, 5), call.people)
+        assertEquals(emptyList(), read<GroupInner.Call>("84" + "81080000000000000007" + "82040000003d" + "8300").people)
+        isMalformed("84" + "81080000000000000007" + "82040000003d") // nobody is named, not even nobody
+        isMalformed("84" + "81080000000000000007" + "82040000003d" + "83020505")
+        isMalformed("84" + "81080000000000000007" + "82040000003d" + "830700010203040506") // seven
+    }
+
     private inline fun <reified T : GroupInner> read(hex: String): T = read(hex.hexToBytes())
 
     @Test

@@ -79,7 +79,8 @@ CREATE TABLE group_member (
 CREATE INDEX group_member_peer ON group_member(peer_id);
 
 -- sender: the author's fingerprint (its first 16 B) as in live_message; NULL: you. counter: of its first part in `epoch`; parts: how many.
--- message_id: computed from the group, the epoch, the author and the counter (05-group-packets §1), so it is the same on every phone.
+-- message_id: computed from the group, the epoch, the author and the counter (05-group-packets §1), so it is the same on every phone; in CALL, from
+-- the id of the call.
 -- kind: TEXT; UNKNOWN, content a later version sent; else a line about the group, where sender is who did it, body the name in CREATED and RENAMED, and
 -- the people of INVITED and REMOVED are in group_line_person. status is of your own: QUEUED until a link took it. "Delivered" is counted, not stored.
 CREATE TABLE group_message (

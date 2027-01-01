@@ -7,6 +7,7 @@ import com.yet1other.bit.common.bytes.readLongAt
 import com.yet1other.bit.common.bytes.rest
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
+import com.yet1other.bit.common.call.CallLimits
 import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.Tlv
@@ -39,6 +40,15 @@ internal sealed interface GroupInner {
             get() = 0
     }
 
+    /**
+     * The sender hosts a call in the group (ADR-065), on the state chain: said again while it goes on, never stored or
+     * handed over. [people]: the members in it; nobody: it is over. [seconds]: how long it goes on.
+     */
+    class Call(val id: Long, val seconds: Long, val people: List<Int>) : GroupInner {
+        override val skipped
+            get() = 0
+    }
+
     /** A kind of a later version. [shown]: it is content, for "needs update". */
     class Unknown(val shown: Boolean, override val skipped: Int) : GroupInner
 
@@ -47,12 +57,16 @@ internal sealed interface GroupInner {
         private const val JOINED = 0x81
         private const val LEFT = 0x82
         private const val HAVE = 0x83
+        private const val CALL = 0x84
         private const val T_SENT_AT = 0x81
         private const val T_TEXT = 0x82
         private const val T_REPLY_TO = 0x03
         private const val T_PART = 0x04
         private const val T_SKIPPED = 0x06
         private const val T_ENTRIES = 0x81
+        private const val T_CALL = 0x81
+        private const val T_SECONDS = 0x82
+        private const val T_PEOPLE = 0x83
 
         const val MAX_PARTS = 6
         const val MAX_TEXT_BYTES = 4_096
@@ -73,6 +87,7 @@ internal sealed interface GroupInner {
         private val textLimits = mapOf(T_SENT_AT to 8, T_TEXT to ROOM, T_REPLY_TO to 16, T_PART to 2, T_SKIPPED to 2)
         private val eventLimits = mapOf(T_SENT_AT to 8, T_SKIPPED to 2)
         private val haveLimits = mapOf(T_ENTRIES to ROOM)
+        private val callLimits = mapOf(T_CALL to 8, T_SECONDS to 4, T_PEOPLE to CallLimits.GROUP_PEOPLE)
 
         /** The packets of a text of 1..[MAX_TEXT_BYTES] B, in the order of their counters. */
         fun text(text: String, sentAtMs: Long, replyTo: ByteArray?, skipped: Int): List<ByteArray> {
@@ -107,6 +122,11 @@ internal sealed interface GroupInner {
                     is Joined -> JOINED.also { tlv.put(T_SENT_AT, inner.sentAtMs.toBytes()) }
                     is Left -> LEFT.also { tlv.put(T_SENT_AT, inner.sentAtMs.toBytes()) }
                     is Have -> HAVE.also { tlv.put(T_ENTRIES, encodeCounters(inner.counters)) }
+                    is Call -> {
+                        tlv.put(T_CALL, inner.id.toBytes()).put(T_SECONDS, u32(inner.seconds))
+                        tlv.put(T_PEOPLE, ByteArray(inner.people.size) { inner.people[it].toByte() })
+                        CALL
+                    }
                     is Unknown -> error("never sent")
                 }
             if (inner.skipped > 0)
@@ -138,6 +158,7 @@ internal sealed interface GroupInner {
                         if (kind == JOINED) Joined(sentAt, fields.skipped()) else Left(sentAt, fields.skipped())
                     }
                     HAVE -> Have(decodeCounters(readAll(haveLimits)[T_ENTRIES] ?: malformed("no entries")))
+                    CALL -> call(readAll(callLimits))
                     else -> {
                         // Its other fields are of the later version, critical ones too.
                         val skipped =
@@ -152,6 +173,14 @@ internal sealed interface GroupInner {
                     }
                 }
             }
+
+        private fun call(fields: Map<Int, ByteArray>): Call {
+            val id = fields[T_CALL]?.takeIf { it.size == 8 }?.readLongAt() ?: malformed("call")
+            val seconds = fields[T_SECONDS]?.takeIf { it.size == 4 }?.u32At(0) ?: malformed("seconds")
+            val people = fields[T_PEOPLE]?.map { it.toInt() and 0xFF } ?: malformed("no people")
+            if (people.toSet().size != people.size) malformed("a person twice")
+            return Call(id, seconds, people)
+        }
 
         private fun Map<Int, ByteArray>.skipped(): Int {
             val bytes = this[T_SKIPPED] ?: return 0
