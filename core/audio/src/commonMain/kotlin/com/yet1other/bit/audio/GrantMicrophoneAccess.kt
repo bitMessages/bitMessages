@@ -28,6 +28,8 @@ internal class GrantMicrophoneAccess(
         return grants.request(AppGrant.MICROPHONE).toPermission()
     }
 
+    override fun openSettings() = grants.openSettings()
+
     private fun GrantStatus.toPermission(): MicrophonePermission =
         when (this) {
             GrantStatus.GRANTED -> MicrophonePermission.Granted
