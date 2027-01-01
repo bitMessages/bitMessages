@@ -59,7 +59,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes the tag and the CI run number: -PappVersionName=1.2.3 -PappVersionCode=42
         versionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 1
-        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0"
+        versionName = providers.gradleProperty("appVersionName").orElse(providers.gradleProperty("app.version")).get()
     }
     signingConfigs {
         // Release signing comes only from the environment (CI, fastlane). Without KEYSTORE_PATH the release build
