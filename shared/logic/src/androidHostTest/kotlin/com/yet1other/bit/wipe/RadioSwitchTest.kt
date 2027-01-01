@@ -1,5 +1,9 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
@@ -14,6 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,6 +106,74 @@ class RadioSwitchTest {
         assertEquals(listOf("startScan"), radio.calls)
         assertEquals(listOf<RadioEvent>(RadioEvent.AdapterChanged(true)), seen)
         assertTrue(oldSeen.isEmpty())
+    }
+
+    /** The platform radio says its state only when it changes, so the graph built after a wipe would never hear it. */
+    @Test
+    fun the_next_generation_gets_the_adapter_state_first_without_a_new_event() = runTest {
+        for (on in listOf(true, false)) {
+            val radio = RecordingRadio()
+            val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+            switch.current().startScan()
+            radio.emit(RadioEvent.AdapterChanged(!on))
+            radio.emit(RadioEvent.AdapterChanged(on))
+
+            val fresh = switch.next()
+            val seen = mutableListOf<RadioEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { fresh.events.collect { seen += it } }
+
+            assertEquals(listOf<RadioEvent>(RadioEvent.AdapterChanged(on)), seen)
+        }
+    }
+
+    @Test
+    fun a_next_generation_with_no_adapter_state_yet_gets_nothing() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        switch.current().startScan()
+
+        val fresh = switch.next()
+        val seen = mutableListOf<RadioEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { fresh.events.collect { seen += it } }
+
+        assertTrue(seen.isEmpty())
+    }
+
+    @Test
+    fun the_links_and_sightings_of_a_generation_stay_with_it() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        switch.current().startScan()
+        radio.emit(RadioEvent.AdapterChanged(true))
+        radio.emit(RadioEvent.Discovered(remote))
+        radio.emit(RadioEvent.CentralConnected(remote))
+        radio.emit(RadioEvent.PeripheralReady(session, 180))
+
+        val fresh = switch.next()
+        val seen = mutableListOf<RadioEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { fresh.events.collect { seen += it } }
+
+        assertEquals(listOf<RadioEvent>(RadioEvent.AdapterChanged(true)), seen)
+    }
+
+    @Test
+    fun the_mesh_of_the_next_graph_scans_and_advertises() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        switch.current().startScan()
+        radio.emit(RadioEvent.AdapterChanged(true))
+        val fresh = switch.next()
+        radio.calls.clear()
+
+        val links =
+            DefaultLinkManager(
+                PeerId(1),
+                fresh,
+                backgroundScope,
+                MonotonicClock { currentTime },
+                RandomBytes { ByteArray(it) },
+            )
+        links.start()
+        runCurrent()
+
+        assertEquals(setOf("startScan", "startAdvertising"), radio.calls.toSet())
     }
 
     @Test

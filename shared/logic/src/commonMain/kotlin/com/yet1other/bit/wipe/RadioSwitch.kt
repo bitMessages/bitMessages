@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 /**
@@ -26,19 +27,35 @@ import kotlinx.coroutines.launch
  * [fence] stops scanning and advertising, disconnects every link of the current generation, and from then on drops its
  * commands and events, so the runtime of the wiped identity can neither send nor receive. On iOS, [next] makes a new
  * generation for the graph built after the wipe; the platform radio's events are collected once (Blue Falcon's flow
- * allows one collector) and go to the current generation only.
+ * allows one collector) and go to the current generation only. The state of the adapter is the one thing a new
+ * generation takes over: the platform radio says it only when it changes, and until it hears "on" the mesh neither
+ * scans nor advertises. So its newest [RadioEvent.AdapterChanged] is the first event of the new generation.
  *
  * The platform radio is made on first use: a launch over a newer database makes none. iOS needs it earlier ([prepare]).
  */
 internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineScope) {
 
     private val platform = lazy {
-        create().also { radio -> scope.launch { radio.events.collect { generation.value.deliver(it) } } }
+        create().also { radio -> scope.launch { radio.events.collect(::forward) } }
     }
-    private val generation = MutableStateFlow(Generation())
+
+    /**
+     * The current generation and what the platform radio last said of the adapter, in one value, so that no old state
+     * follows a newer one into a generation without a lock between the collector and [next]. The one collector records
+     * a state and gets, in the same step, the generation it goes to. [next] fills the new generation before anybody
+     * else can see it, and publishes it only if no other state was recorded meanwhile; otherwise it starts again. So
+     * what the collector hands to a new generation comes after the state it was filled with.
+     */
+    private val radio = MutableStateFlow(Radio(Generation(), adapter = null))
 
     /** What the graph gets as its [BleRadio]. */
-    fun current(): BleRadio = generation.value
+    fun current(): BleRadio = radio.value.generation
+
+    private fun forward(event: RadioEvent) {
+        val now =
+            if (event is RadioEvent.AdapterChanged) radio.updateAndGet { it.copy(adapter = event) } else radio.value
+        now.generation.deliver(event)
+    }
 
     /**
      * Makes the platform radio now, for a launch by iOS: it hands a scan and a server that it kept for us only to a
@@ -49,7 +66,7 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
      * graph did not ask for within [UNASKED_MS] is switched off. A graph that asks later starts it as always.
      */
     fun prepare(advertise: Boolean) {
-        val now = generation.value
+        val now = radio.value.generation
         platform.value
         if (advertise) now.advertiseUnasked()
         scope.launch {
@@ -59,13 +76,20 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
     }
 
     /** Switches the current generation off for good. Safe to repeat. */
-    fun fence() = generation.value.fence()
+    fun fence() = radio.value.generation.fence()
 
     /** The current generation is fenced and a new one takes its place. */
     fun next(): BleRadio {
         fence()
-        return Generation().also { generation.value = it }
+        while (true) {
+            val before = radio.value
+            val fresh = Generation()
+            before.adapter?.let(fresh::deliver)
+            if (radio.compareAndSet(before, Radio(fresh, before.adapter))) return fresh
+        }
     }
+
+    private data class Radio(val generation: Generation, val adapter: RadioEvent.AdapterChanged?)
 
     private inner class Generation : BleRadio {
         @Volatile private var fenced = false
