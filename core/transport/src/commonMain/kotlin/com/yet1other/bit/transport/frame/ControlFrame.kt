@@ -14,7 +14,7 @@ import kotlinx.io.readByteArray
 
 /**
  * Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request; files:
- * credit.
+ * credit; calls: speech want.
  */
 sealed interface ControlFrame {
     data class Hello(
@@ -71,6 +71,12 @@ sealed interface ControlFrame {
         }
     }
 
+    /**
+     * SPEECH_WANT: "send me the sound of the Live talk [talkId]" or, with [on] false, "stop". Sound goes only over
+     * links that asked for it. An older build drops it as malformed and its link stays.
+     */
+    data class SpeechWant(val talkId: Long, val on: Boolean) : ControlFrame
+
     companion object {
         const val NONCE_SIZE = 16
         internal const val HELLO_CODE = 0x01
@@ -80,6 +86,7 @@ sealed interface ControlFrame {
         private const val CLOSE = 0x04
         private const val ACK = 0x05
         private const val ANNOUNCE_REQUEST = 0x06
+        private const val SPEECH_WANT = 0x07
 
         /** Packet ids per LINK_ACK frame. */
         const val MAX_ACK_IDS = 32
@@ -119,6 +126,11 @@ sealed interface ControlFrame {
                             writeByte(CREDIT.toByte())
                             writeInt(frame.totalBytes.toInt())
                         }
+                        is SpeechWant -> {
+                            writeByte(SPEECH_WANT.toByte())
+                            writeLong(frame.talkId)
+                            writeByte(if (frame.on) 1 else 0)
+                        }
                     }
                 }
                 .readByteArray()
@@ -146,6 +158,16 @@ sealed interface ControlFrame {
                         Ack(epoch, List(count) { s64("packetId") })
                     }
                     ANNOUNCE_REQUEST -> AnnounceRequest(PeerId(s64("peerId")))
+                    SPEECH_WANT ->
+                        SpeechWant(
+                            talkId = s64("talkId"),
+                            on =
+                                when (u8("on")) {
+                                    0 -> false
+                                    1 -> true
+                                    else -> malformed("on")
+                                },
+                        )
                     else -> malformed("control code")
                 }
             }

@@ -2,6 +2,7 @@ package com.yet1other.bit.transport.link
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.call.CallLimits
 import com.yet1other.bit.common.state.ActorStateOwner
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.Next
@@ -19,6 +20,8 @@ import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.LinkUpEvent
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.SpeechSendResult
+import com.yet1other.bit.transport.SpeechWant
 import com.yet1other.bit.transport.TrafficClass
 import com.yet1other.bit.transport.frame.CloseReason
 import com.yet1other.bit.transport.frame.ControlFrame
@@ -81,6 +84,7 @@ class DefaultLinkManager(
     private val bulkFrames = KChannel<InboundFrame>(KChannel.UNLIMITED)
     private val hopAckFlow = MutableSharedFlow<HopAck>(extraBufferCapacity = 256)
     private val announceRequestFlow = MutableSharedFlow<AnnounceRequest>(extraBufferCapacity = 64)
+    private val speechWantFlow = MutableSharedFlow<SpeechWant>(extraBufferCapacity = 64)
     private val linkUpRecorder = LinkUpRecorder(clock)
     private var radioJob: Job? = null
 
@@ -122,6 +126,7 @@ class DefaultLinkManager(
 
     override val hopAcks: Flow<HopAck> = hopAckFlow.asSharedFlow()
     override val announceRequests: Flow<AnnounceRequest> = announceRequestFlow.asSharedFlow()
+    override val speechWants: Flow<SpeechWant> = speechWantFlow.asSharedFlow()
     override val linkUps: Flow<LinkUpEvent> = linkUpRecorder.events
 
     /** False: the inbox is full and [event] is lost. Never for Start, Stop and Drained. */
@@ -212,6 +217,9 @@ class DefaultLinkManager(
         )
     }
 
+    override fun sendSpeech(link: LinkId, talk: Long, frame: ByteArray): SpeechSendResult =
+        readyWriter(link)?.enqueueSpeech(talk, frame) ?: SpeechSendResult.LinkGone
+
     override fun sendBulk(link: LinkId, frame: ByteArray, onWritten: (() -> Unit)?): BulkSendResult {
         require(frame.isNotEmpty()) { "an empty Bulk frame" }
         if (frame.size > Segments.MAX_FRAME) return BulkSendResult.TooLarge
@@ -240,6 +248,10 @@ class DefaultLinkManager(
         if (state.value.links[link]?.phase != LinkPhase.Ready) return SendResult.LinkGone
         return writer.enqueue(Channel.Control, ControlFrame.encode(ControlFrame.AnnounceRequest(peerId)))
     }
+
+    override fun sendSpeechWant(link: LinkId, talkId: Long, on: Boolean): SendResult =
+        readyWriter(link)?.enqueue(Channel.Control, ControlFrame.encode(ControlFrame.SpeechWant(talkId, on)))
+            ?: SendResult.LinkGone
 
     private fun onRadio(event: RadioEvent) {
         when (event) {
@@ -340,7 +352,9 @@ class DefaultLinkManager(
     /**
      * A queued frame; [onWritten] runs when its last segment went to the radio. [ackId]: the packet a hop ack names.
      */
-    private class Outgoing(val bytes: ByteArray, val onWritten: (() -> Unit)? = null, val ackId: Long? = null)
+    private inner class Outgoing(val bytes: ByteArray, val onWritten: (() -> Unit)? = null, val ackId: Long? = null) {
+        val queuedAt = clock.nowMs()
+    }
 
     private enum class FrameResult {
         Written,
@@ -361,6 +375,9 @@ class DefaultLinkManager(
      * way. Our large packets and relayed fragments take turns. After [SMALL_PER_FRAGMENT] small relayed frames a
      * waiting fragment goes, so other phones' texts cannot stop our photo.
      *
+     * Sound goes right behind Control ([SpeechQueue]), but for a text of ours that waited [CallLimits.TEXT_WAITS_MS].
+     * While a link carries sound, no Bulk frame goes over it.
+     *
      * Bulk frames go last of all, within the [credit]. After [RELAYED_PER_BULK_BYTES] of other phones' frames and
      * fragments one passes them, but none of ours, so a busy relay does not stop a file.
      *
@@ -375,14 +392,18 @@ class DefaultLinkManager(
         private val relayed = KChannel<Outgoing>(limits.relayQueue)
         private val large = KChannel<List<Outgoing>>(limits.largeQueue)
         private val relayedParts = KChannel<Outgoing>(limits.relayedPartsQueue)
+        private val speech = SpeechQueue()
+
+        /** The first of [mesh], taken out to see how long it waits. */
+        private var text: Outgoing? = null
 
         /** In a flow and not a channel: the first one is looked at and stays while there is no credit for it. */
         private val bulk = MutableStateFlow<List<Outgoing>>(emptyList())
 
         /**
-         * Something about Bulk changed that may let the writer go on: a frame, the neighbor's credit, a grant of ours.
+         * Something changed that may let the writer go on: sound, a Bulk frame, the neighbor's credit, a grant of ours.
          */
-        private val bulkWake = KChannel<Unit>(KChannel.CONFLATED)
+        private val wake = KChannel<Unit>(KChannel.CONFLATED)
         private val credit = BulkCredit()
 
         /** Bytes of other phones' frames since the last Bulk frame. */
@@ -457,6 +478,11 @@ class DefaultLinkManager(
                 else -> SendResult.QueueFull
             }
 
+        fun enqueueSpeech(talk: Long, frame: ByteArray): SpeechSendResult {
+            if (closing) return SpeechSendResult.LinkGone
+            return speech.offer(talk, frame, clock.nowMs()).also { wake.trySend(Unit) }
+        }
+
         fun enqueueBulk(frame: Outgoing): BulkSendResult {
             if (closing) return BulkSendResult.LinkGone
             while (true) {
@@ -464,20 +490,20 @@ class DefaultLinkManager(
                 if (queued.size >= limits.bulkQueue) return BulkSendResult.QueueFull
                 if (bulk.compareAndSet(queued, queued + frame)) break
             }
-            bulkWake.trySend(Unit)
+            wake.trySend(Unit)
             return BulkSendResult.Queued
         }
 
         fun grantBulk(bytes: Int): Boolean {
             if (closing) return false
             credit.grant(bytes)
-            bulkWake.trySend(Unit)
+            wake.trySend(Unit)
             return true
         }
 
         /** The neighbor's LINK_CREDIT. */
         fun credited(totalBytes: Long) {
-            if (credit.credited(totalBytes)) bulkWake.trySend(Unit)
+            if (credit.credited(totalBytes)) wake.trySend(Unit)
         }
 
         /** Whether a Bulk frame of [size] bytes from the neighbor is within what we granted. */
@@ -579,7 +605,7 @@ class DefaultLinkManager(
                     generateSequence { it.tryReceive().getOrNull() }.count()
                 }
             val whole = fragments.size + generateSequence { large.tryReceive().getOrNull() }.sumOf { it.size }
-            val unsent = single + whole + bulk.value.size + if (writing) 1 else 0
+            val unsent = single + whole + bulk.value.size + (if (text != null) 1 else 0) + if (writing) 1 else 0
             if (unsent > 0) Log.i(TAG, "closed L${id.value} with $unsent frames not sent")
             radio.disconnect(ref)
             offer(LinkEvent.Drained(id))
@@ -600,7 +626,7 @@ class DefaultLinkManager(
                 if (closing) return null
                 var woken = false
                 val next =
-                    withTimeoutOrNull(idleAt - clock.nowMs()) {
+                    withTimeoutOrNull(quietFor(idleAt)) {
                         select<Pair<Channel, Outgoing>?> {
                             control.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Control to it } }
                             mesh.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
@@ -610,7 +636,7 @@ class DefaultLinkManager(
                             relayedParts.onReceiveCatching { r ->
                                 r.getOrNull()?.let { Channel.Mesh to relayedOut(it) }
                             }
-                            bulkWake.onReceive {
+                            wake.onReceive {
                                 woken = true
                                 null
                             }
@@ -618,8 +644,16 @@ class DefaultLinkManager(
                     }
                 if (next != null) return next
                 // Woken by a close: once more for what is queued.
-                if (!woken && !closing) return Channel.Control to Outgoing(ControlFrame.encode(idleFrame()))
+                if (!woken && isIdle(idleAt)) return Channel.Control to Outgoing(ControlFrame.encode(idleFrame()))
             }
+        }
+
+        private fun isIdle(idleAt: Long) = !closing && clock.nowMs() >= idleAt
+
+        /** How long there can be nothing to write, at most until [idleAt]: Bulk goes on once the sound is over. */
+        private fun quietFor(idleAt: Long): Long {
+            val now = clock.nowMs()
+            return (speech.busyUntil().takeIf { it > now }?.coerceAtMost(idleAt) ?: idleAt) - now
         }
 
         /**
@@ -630,8 +664,9 @@ class DefaultLinkManager(
             credit.granted.let { if (it > 0) ControlFrame.Credit(it) else ControlFrame.KeepAlive }
 
         /**
-         * Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones and fragments,
-         * then Bulk (all behind our Mesh frames to the neighbor are not drained on a close). Null: nothing can go now.
+         * Control first, then sound, then our Mesh frames to the neighbor, then ours for others, then relayed ones and
+         * fragments, then Bulk (sound and all behind our Mesh frames to the neighbor are not drained on a close). Null:
+         * nothing can go now.
          */
         @OptIn(ExperimentalCoroutinesApi::class) // Channel.isEmpty: only this coroutine receives
         private fun queuedFrame(): Pair<Channel, Outgoing>? {
@@ -642,7 +677,14 @@ class DefaultLinkManager(
                 credit.unsentGrant()?.let {
                     return Channel.Control to Outgoing(ControlFrame.encode(ControlFrame.Credit(it)))
                 }
-            mesh.tryReceive().getOrNull()?.let {
+            if (text == null) text = mesh.tryReceive().getOrNull()
+            val now = clock.nowMs()
+            if (!closing && text.let { it == null || now - it.queuedAt < CallLimits.TEXT_WAITS_MS })
+                speech.next()?.let {
+                    return Channel.Mesh to Outgoing(it)
+                }
+            text?.let {
+                text = null
                 return Channel.Mesh to it
             }
             if (closing) return null
@@ -670,6 +712,7 @@ class DefaultLinkManager(
 
         /** The first Bulk frame, if the credit has room for it. Only this coroutine takes frames out. */
         private fun nextBulk(): Outgoing? {
+            if (clock.nowMs() < speech.busyUntil()) return null
             val first = bulk.value.firstOrNull() ?: return null
             if (!credit.take(first.bytes.size)) return null
             bulk.update { it.drop(1) }
@@ -802,6 +845,17 @@ class DefaultLinkManager(
                                                 !announceRequestFlow.tryEmit(AnnounceRequest(link, control.peerId))
                                         ) {
                                             Log.w(TAG, "announce request dropped: collector behind")
+                                        }
+                                    }
+                                    is ControlFrame.SpeechWant -> {
+                                        helloUsed()
+                                        val link = readyLink()
+                                        if (link == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref, newNonce()))
+                                        if (
+                                            link != null &&
+                                                !speechWantFlow.tryEmit(SpeechWant(link, control.talkId, control.on))
+                                        ) {
+                                            Log.w(TAG, "speech want dropped: collector behind")
                                         }
                                     }
                                     // No link state either, but it waits for Ready as a Mesh frame does: the neighbor

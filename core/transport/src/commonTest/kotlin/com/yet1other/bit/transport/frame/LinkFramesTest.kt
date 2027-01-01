@@ -95,6 +95,17 @@ class LinkFramesTest {
     }
 
     @Test
+    fun speechWantNamesTheTalkAndOnOrOff() {
+        val bytes = ControlFrame.encode(ControlFrame.SpeechWant(0x0102_0304_0506_0708, on = true))
+        assertEquals("07" + "0102030405060708" + "01", bytes.toHex())
+        for (on in listOf(true, false)) {
+            val frame = ControlFrame.SpeechWant(-1, on)
+            assertEquals(Decoded.Ok(frame), ControlFrame.decode(ControlFrame.encode(frame)))
+        }
+        assertIs<Decoded.Malformed>(ControlFrame.decode(bytes.copyOf().also { it[9] = 2 }))
+    }
+
+    @Test
     fun linkCreditIsAnUnsignedTotalOfFourBytes() {
         val bytes = ControlFrame.encode(ControlFrame.Credit(0x0102_0304))
         assertEquals("03" + "01020304", bytes.toHex())
