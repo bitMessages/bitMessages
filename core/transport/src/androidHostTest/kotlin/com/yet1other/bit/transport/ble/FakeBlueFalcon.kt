@@ -104,6 +104,12 @@ internal class FakeServer : BlueFalconPeripheral {
     /** The next stop() throws and leaves the manager Failed, as Blue Falcon does when its backend stop fails. */
     var failNextStop = false
 
+    /** So many of the next start() calls throw and leave the manager Failed, as Blue Falcon does. */
+    var failStarts = 0
+
+    /** A start with a restoration identifier fails, one without works (an iPhone after a wipe). */
+    var refusesName = false
+
     /** The next notify of any session fails with this cause. */
     var failNextNotify: Throwable? = null
 
@@ -143,6 +149,12 @@ internal class FakeServer : BlueFalconPeripheral {
         check(state.value == PeripheralManagerState.Stopped) { "start from ${state.value}" }
         starts++
         names += config.restorationIdentifier
+        if (failStarts > 0 || (refusesName && config.restorationIdentifier != null)) {
+            failStarts = maxOf(failStarts - 1, 0)
+            val cause = IllegalStateException("powered-on state failed")
+            state.value = PeripheralManagerState.Failed(cause)
+            throw cause
+        }
         sessions.value += kept
         kept.clear()
         state.value = PeripheralManagerState.Running

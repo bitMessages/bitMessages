@@ -115,6 +115,18 @@ silent, messages waited in the other phone's Outbox, and no notification could b
 
 [early]: https://developer.apple.com/forums/thread/821008
 
+### Amendment of 2027-01-01: a server without its identifier
+
+Decision 6 does not hold on a phone. On an iPhone 16 Pro the second start of the server in a process was refused
+("unsupported"), after a wipe and after Bluetooth off and on alike, although the stop had run the collector. The iPhone
+then only scanned until the next launch.
+
+- A start that fails under the identifier is tried again at once without it. Any failure counts, not only this refusal:
+  to be visible now is worth more than to be handed back later. The next start tries the identifier first again.
+- Until then iOS does not hand back the server of an app that it removed from memory. It still hands back the scan.
+- The launch key of decision 2 stays right: only a server with the identifier can be named there.
+- Open: what holds the earlier manager. One manager for the life of the process would make this fallback needless.
+
 ## Steps
 Each step is a PR of its own. "Now" means it touches no file of PR 38 (`BlueFalconRadio`, `DefaultLinkManager`,
 `BootClock`, their tests, `docs/areas/radio.md`).
