@@ -147,6 +147,9 @@ class BlueFalconRadio(
 
     @Volatile private var wantAdvertising = false
 
+    /** Counts [startAdvertising] calls: the retries of an older one end when a newer one comes. */
+    @Volatile private var advertisingRequest = 0
+
     /** Bluetooth went off since the server last started: whatever its state says, it must start again. */
     @Volatile private var serverGone = engine.managerState.value != BluetoothManagerState.Ready
     private val restartGuard = Mutex()
@@ -255,25 +258,49 @@ class BlueFalconRadio(
 
     override fun startAdvertising() {
         wantAdvertising = true
-        scope.launch {
-            peripheralLock.withLock {
-                if (!wantAdvertising) return@withLock
-                val state = peripheral.state.value
-                val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
-                if (up && !serverGone) return@withLock
-                if (state != PeripheralManagerState.Stopped) stopServer()
-                runCatching { peripheral.start(serverConfig()) }
-                    // Only a start with Bluetooth on gives a server; one while it is off must be done again. Apple's
-                    // start returns only once Bluetooth is on, and at a launch that is before the engine says so: a
-                    // second start here would drop the centrals that iOS handed back.
-                    .onSuccess {
-                        val on = engine.managerState.value == BluetoothManagerState.Ready
-                        if (on || serverRestorationId != null) serverGone = false
-                    }
-                    .onFailure { Log.w(TAG, "advertising failed: ${it::class.simpleName}") }
-            }
+        val request = ++advertisingRequest
+        scope.launch { startServerWithRetries(request) }
+    }
+
+    /**
+     * A start can fail with Bluetooth on, and nothing else asks for the server again: without these retries we only
+     * scan until Bluetooth or the mesh goes off and on (seen on an iPhone, the first start after an emergency wipe).
+     * The waits are outside peripheralLock, so a stop does not wait for them. A stop, a newer start and Bluetooth off
+     * end the retries; after Bluetooth on the link manager asks again.
+     */
+    private suspend fun startServerWithRetries(request: Int) {
+        for (waitMs in START_RETRY_WAITS_MS) {
+            if (peripheralLock.withLock { startServerOnce() }) return
+            delay(waitMs.milliseconds)
+            if (request != advertisingRequest || engine.managerState.value != BluetoothManagerState.Ready) return
+        }
+        if (!peripheralLock.withLock { startServerOnce() }) {
+            Log.e(TAG, "GATT server start failed ${START_RETRY_WAITS_MS.size + 1} times; advertising is off")
         }
     }
+
+    /** One start, under peripheralLock. False only if it failed, so another try is due. */
+    private suspend fun startServerOnce(): Boolean {
+        if (!wantAdvertising) return true
+        val state = peripheral.state.value
+        val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
+        if (up && !serverGone) return true
+        if (state != PeripheralManagerState.Stopped) stopServer()
+        return runCatching { peripheral.start(serverConfig()) }
+            // Only a start with Bluetooth on gives a server; one while it is off must be done again. Apple's start
+            // returns only once Bluetooth is on, and at a launch that is before the engine says so: a second start
+            // here would drop the centrals that iOS handed back.
+            .onSuccess {
+                val on = engine.managerState.value == BluetoothManagerState.Ready
+                if (on || serverRestorationId != null) serverGone = false
+            }
+            .onFailure { Log.w(TAG, "advertising failed: ${it.causes()}") }
+            .isSuccess
+    }
+
+    /** Which step of the start failed and why: the class alone says neither (Blue Falcon wraps the reason). */
+    private fun Throwable.causes(): String =
+        generateSequence(this) { it.cause }.joinToString(" <- ") { "${it::class.simpleName}: ${it.message}" }
 
     override fun stopAdvertising() {
         wantAdvertising = false
@@ -1073,6 +1100,9 @@ class BlueFalconRadio(
         const val STOP_HANG_UP_WAIT_MS = 500L
         const val RESTART_ATTEMPTS = 3
         const val RESTART_RETRY_MS = 1_000L
+
+        /** Between the tries of [startAdvertising]: five starts in 7.5 s. */
+        val START_RETRY_WAITS_MS = listOf(500L, 1_000L, 2_000L, 4_000L)
         const val MAX_EARLY_SEGMENTS = 32
         const val SUBSCRIPTION_WAIT_MS = 1_000L
         /** Above what a link-up sends on its own (LINK_HELLO, a keepalive at link-up, the first acks). */
