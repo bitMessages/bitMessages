@@ -242,6 +242,9 @@ interface ChatsComponent : BackHandlerOwner {
 
         /** "Missed call", "Call, 2 min 14 s": nothing was written since. */
         data class Call(val call: PastCall) : Preview
+
+        /** "In a call": with this chat, now. */
+        data object InCall : Preview
     }
 
     /** The own last message. Read and Delivered share the done_all icon; the label tells them apart. */

@@ -55,6 +55,7 @@ import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.call_status_talking
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.chat_typing
@@ -71,6 +72,7 @@ import com.yet1other.bit.resources.home_row_pinned
 import com.yet1other.bit.resources.home_row_unread
 import com.yet1other.bit.resources.home_status_failed
 import com.yet1other.bit.resources.ic_block
+import com.yet1other.bit.resources.ic_call
 import com.yet1other.bit.resources.ic_check
 import com.yet1other.bit.resources.ic_done_all
 import com.yet1other.bit.resources.ic_error
@@ -397,6 +399,7 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
         if (row.blocked) RowIcon(Res.drawable.ic_block)
         val call = (preview as? ChatsComponent.Preview.Call)?.call?.takeIf { !row.typing && row.draft == null }
         if (call != null && !row.blocked) RowIcon(call.icon, tint = call.iconColor)
+        if (preview == ChatsComponent.Preview.InCall) RowIcon(Res.drawable.ic_call, tint = colors.primary)
         if (status != null) {
             val failed = status == ChatsComponent.Status.Failed
             RowIcon(status.icon, tint = if (failed) colors.error else colors.onSurfaceVariant)
@@ -413,6 +416,7 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
             color =
                 when {
                     row.typing || preview is ChatsComponent.Preview.Invitation -> colors.primary
+                    preview == ChatsComponent.Preview.InCall -> colors.primary
                     unread -> colors.onSurface
                     else -> colors.onSurfaceVariant
                 },
@@ -522,6 +526,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String =
         is ChatsComponent.Preview.Invitation ->
             stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
         is ChatsComponent.Preview.Call -> callRowText(preview.call)
+        ChatsComponent.Preview.InCall -> stringResource(Res.string.call_status_talking)
         is ChatsComponent.Preview.Reaction ->
             stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
     }

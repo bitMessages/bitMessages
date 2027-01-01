@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 
@@ -46,6 +47,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         val typing: Set<ChatId> = emptySet(),
         /** What was not sent, of every kind of chat. */
         val drafts: Map<ChatId, ChatDraft> = emptyMap(),
+        /** Who this phone is in a call with. */
+        val inCallWith: PeerId? = null,
     )
 
     sealed interface Label {
@@ -67,6 +70,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data object ObserveTyping : Action
 
         data object ObserveDrafts : Action
+
+        data object ObserveCall : Action
     }
 
     sealed interface Msg {
@@ -83,6 +88,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data class TypingChanged(val typing: Set<ChatId>) : Msg
 
         data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg
+
+        data class InCallChanged(val with: PeerId?) : Msg
 
         data class SelectionChanged(val selection: Set<ChatId>) : Msg
     }

@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
@@ -190,7 +191,7 @@ class ChatsComponentTest {
 
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
+            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts, TestCalls()),
             networkSheet,
             { _, bluetooth, onOutput ->
                 newChatBluetooth = bluetooth

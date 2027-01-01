@@ -43,8 +43,9 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     val shown = if (query.isBlank()) drafts else emptyMap()
     // Saved messages is always pinned: it stands among the pinned chats by its own last activity.
     val top =
-        pinned.map { it.lastActivity to it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) } +
-            listOfNotNull(savedNote?.let { it.lastActivity to it.toRow(zone, now, draft = shown[it.id]) })
+        pinned.map {
+            it.lastActivity to it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id], isInCall(it))
+        } + listOfNotNull(savedNote?.let { it.lastActivity to it.toRow(zone, now, draft = shown[it.id]) })
     val archivedCount = chats.count { it.archived }.takeIf { it > 0 && query.isBlank() }
     return ChatsComponent.Model(
         query = query,
@@ -54,7 +55,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
             area?.let { live -> ChatsComponent.LiveArea(live.inArea.takeIf { it > 0 || live.bluetoothOn == true }) },
         rows =
             top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } +
-                others.map { it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) },
+                others.map { it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id], isInCall(it)) },
         archived = archivedCount,
         archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },
         empty =
@@ -155,8 +156,19 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) 
         draft = draft?.line(),
     )
 
-internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, draft: ChatDraft?): ChatsComponent.Row =
-    group?.let { groupRow(it, zone, now, draft) } ?: peerRow(zone, now, typing, draft)
+/** [inCall]: with this chat, now. It stands above a draft and everything else the row could say. */
+internal fun ChatSummary.toRow(
+    zone: TimeZone,
+    now: Instant,
+    typing: Boolean,
+    draft: ChatDraft?,
+    inCall: Boolean = false,
+): ChatsComponent.Row {
+    val row = group?.let { groupRow(it, zone, now, draft) } ?: peerRow(zone, now, typing, draft)
+    return if (inCall) row.copy(preview = ChatsComponent.Preview.InCall, draft = null, typing = false) else row
+}
+
+private fun ChatsStore.State.isInCall(chat: ChatSummary): Boolean = inCallWith != null && chat.peer?.id == inCallWith
 
 private fun ChatSummary.groupRow(group: GroupSummary, zone: TimeZone, now: Instant, draft: ChatDraft?) =
     ChatsComponent.Row(
