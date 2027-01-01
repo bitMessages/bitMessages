@@ -13,6 +13,8 @@ import com.yet1other.bit.resources.call_strip_weak
 import com.yet1other.bit.ui.screens.call.component.CallStrip
 import com.yet1other.bit.ui.screens.call.component.CallTile
 import com.yet1other.bit.ui.screens.call.component.CallTileStatus
+import com.yet1other.bit.ui.screens.call.component.StripMuteButton
+import com.yet1other.bit.ui.screens.call.component.microphoneIcon
 import com.yet1other.bit.ui.screens.call.overlay.CallFace
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,11 +39,11 @@ internal class PrivateCallFace(private val component: CallComponent, private val
             status = status,
             description = stringResource(Res.string.call_strip_label, name, status),
             weak = weak,
-            muted = call.muted,
             onClick = component::onOpenClicked,
-            onMuteClicked = if (call.stage.runs) component::onMuteClicked else null,
             onEndClicked = if (call.stage is CallStage.Over) null else component::onHangUpClicked,
-        )
+        ) {
+            if (call.stage.runs) StripMuteButton(call.muted, component::onMuteClicked)
+        }
     }
 
     @Composable
@@ -56,7 +58,7 @@ internal class PrivateCallFace(private val component: CallComponent, private val
             modifier = modifier,
         ) {
             CallAvatar(model, AppTokens.Spacing.space700)
-            CallTileStatus(status, muted = if (call.stage.runs) call.muted else null)
+            CallTileStatus(status, if (call.stage.runs) microphoneIcon(call.muted) else null)
         }
     }
 }

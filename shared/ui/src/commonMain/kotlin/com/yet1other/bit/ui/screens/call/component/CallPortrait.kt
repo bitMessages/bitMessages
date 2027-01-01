@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.ui.common.isLargeText
 
 /**
  * One big [avatar] with its rings, and the [words] under it. On a low window, as of a phone on its side, the words
@@ -34,18 +35,21 @@ internal fun CallPortrait(
     loudness: () -> Float,
     modifier: Modifier = Modifier,
     chip: (@Composable () -> Unit)? = null,
+    /** What scrolls with the words, under them. */
+    footer: (@Composable () -> Unit)? = null,
     avatar: @Composable (size: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val scrolls = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
-        if (maxHeight < RoomForRings) {
+        val isLow = maxHeight < RoomForRings
+        if (isLow && !(isLargeText && maxWidth < RoomForLargeWords)) {
             Row(
                 scrolls.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 avatar(AvatarOnLowPage)
-                PortraitWords(words, chip, Alignment.Start, Modifier.weight(1f, fill = false))
+                PortraitWords(words, chip, footer, Alignment.Start, Modifier.weight(1f, fill = false))
             }
         } else {
             Column(
@@ -53,8 +57,8 @@ internal fun CallPortrait(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                CallHalo(tint, motion, loudness) { avatar(AvatarOnPage) }
-                PortraitWords(words, chip, Alignment.CenterHorizontally)
+                if (isLow) avatar(AvatarOnLowPage) else CallHalo(tint, motion, loudness) { avatar(AvatarOnPage) }
+                PortraitWords(words, chip, footer, Alignment.CenterHorizontally)
             }
         }
     }
@@ -64,6 +68,7 @@ internal fun CallPortrait(
 private fun PortraitWords(
     words: CallPortraitWords,
     chip: (@Composable () -> Unit)?,
+    footer: (@Composable () -> Unit)?,
     alignment: Alignment.Horizontal,
     modifier: Modifier = Modifier,
 ) {
@@ -76,12 +81,14 @@ private fun PortraitWords(
                 textAlign = textAlign,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                words.status,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = textAlign,
-            )
+            words.status?.let { status ->
+                Text(
+                    status,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = textAlign,
+                )
+            }
         }
         chip?.invoke()
         words.note?.let { note ->
@@ -93,9 +100,11 @@ private fun PortraitWords(
                 modifier = Modifier.widthIn(max = 300.dp),
             )
         }
+        footer?.invoke()
     }
 }
 
 private val AvatarOnPage = 136.dp
 private val AvatarOnLowPage = 96.dp
 private val RoomForRings = 320.dp
+private val RoomForLargeWords = 600.dp

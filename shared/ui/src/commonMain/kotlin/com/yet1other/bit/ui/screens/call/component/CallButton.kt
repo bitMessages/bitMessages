@@ -50,6 +50,8 @@ internal enum class CallButtonKind {
     /** The microphone, off. */
     MicrophoneOff,
     Accept,
+    /** Takes the floor of the Live call, and gives it back. */
+    Talk,
     End,
 }
 
@@ -69,6 +71,7 @@ internal fun CallButton(
     description: String = label,
     /** Null for a button that is no switch. */
     isOn: Boolean? = null,
+    enabled: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -79,7 +82,7 @@ internal fun CallButton(
             if (pressed && !motion.reduceMotion) CallButtonDefaults.PressedCorner else kind.corner(size),
             motion.fastSpatial(),
         )
-    val (container, content) = kind.colors()
+    val (container, content) = if (enabled) kind.colors() else disabledColors()
     val background by animateColorAsState(container, motion.fastEffects())
     val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
     Column(
@@ -92,7 +95,7 @@ internal fun CallButton(
                 .focusRing(focused, shape, MaterialTheme.colorScheme.primary)
                 .clip(shape)
                 .background(background)
-                .pressable(isOn, interactions, onClick)
+                .pressable(isOn, interactions, enabled, onClick)
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
@@ -125,11 +128,16 @@ internal object CallButtonDefaults {
 }
 
 @Composable
-private fun Modifier.pressable(isOn: Boolean?, interactions: MutableInteractionSource, onClick: () -> Unit): Modifier =
+private fun Modifier.pressable(
+    isOn: Boolean?,
+    interactions: MutableInteractionSource,
+    enabled: Boolean,
+    onClick: () -> Unit,
+): Modifier =
     if (isOn == null) {
-        clickable(interactions, ripple(), role = Role.Button, onClick = onClick)
+        clickable(interactions, ripple(), enabled, role = Role.Button, onClick = onClick)
     } else {
-        toggleable(isOn, interactions, ripple(), role = Role.Switch, onValueChange = { onClick() })
+        toggleable(isOn, interactions, ripple(), enabled, role = Role.Switch, onValueChange = { onClick() })
     }
 
 private fun CallButtonKind.corner(size: DpSize): Dp =
@@ -140,6 +148,10 @@ private fun CallButtonKind.corner(size: DpSize): Dp =
     }
 
 @Composable
+private fun disabledColors(): Pair<Color, Color> =
+    MaterialTheme.colorScheme.run { surfaceContainerHighest to onSurfaceVariant }
+
+@Composable
 private fun CallButtonKind.colors(): Pair<Color, Color> {
     val colors = MaterialTheme.colorScheme
     return when (this) {
@@ -148,6 +160,7 @@ private fun CallButtonKind.colors(): Pair<Color, Color> {
         CallButtonKind.Microphone,
         CallButtonKind.Accept -> colors.primary to colors.onPrimary
         CallButtonKind.MicrophoneOff -> colors.inverseSurface to colors.inverseOnSurface
+        CallButtonKind.Talk -> colors.tertiary to colors.onTertiary
         CallButtonKind.End -> colors.error to colors.onError
     }
 }

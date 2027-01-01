@@ -21,6 +21,8 @@ import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.call.component.CallStrip
 import com.yet1other.bit.ui.screens.call.component.CallTile
 import com.yet1other.bit.ui.screens.call.component.CallTileStatus
+import com.yet1other.bit.ui.screens.call.component.StripMuteButton
+import com.yet1other.bit.ui.screens.call.component.microphoneIcon
 import com.yet1other.bit.ui.screens.call.overlay.CallFace
 import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.stringResource
@@ -52,16 +54,16 @@ internal class GroupCallFace(private val component: GroupCallComponent, private 
             status = status,
             description = stringResource(Res.string.call_strip_group_label, model.name, status),
             weak = weak,
-            muted = call.muted,
             onClick = component::onOpenClicked,
-            onMuteClicked = if (call.stage is GroupCallStage.Over) null else component::onMuteClicked,
             onEndClicked = if (call.stage is GroupCallStage.Over) null else component::onLeaveClicked,
             endLabel =
                 stringResource(
                     if (call.host == null) Res.string.call_group_end_label else Res.string.call_group_leave_label,
                 ),
             speaking = speaker != null,
-        )
+        ) {
+            if (call.stage !is GroupCallStage.Over) StripMuteButton(call.muted, component::onMuteClicked)
+        }
     }
 
     /** With whoever speaks on it. */
@@ -83,7 +85,7 @@ internal class GroupCallFace(private val component: GroupCallComponent, private 
             } else {
                 GroupAvatar(model.name, model.avatar, AppTokens.Spacing.space700)
             }
-            CallTileStatus(status, muted = if (call.stage is GroupCallStage.Over) null else call.muted)
+            CallTileStatus(status, if (call.stage !is GroupCallStage.Over) microphoneIcon(call.muted) else null)
         }
     }
 

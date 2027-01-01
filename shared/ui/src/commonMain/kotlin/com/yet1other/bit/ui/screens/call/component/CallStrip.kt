@@ -16,6 +16,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,21 +48,22 @@ internal fun CallStrip(
     status: String,
     description: String,
     weak: Boolean,
-    muted: Boolean,
     onClick: () -> Unit,
-    /** Null while there is nothing to mute. */
-    onMuteClicked: (() -> Unit)?,
     /** Null once it is over. */
     onEndClicked: (() -> Unit)?,
     modifier: Modifier = Modifier,
     endLabel: String = stringResource(Res.string.call_end_label),
     speaking: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    /** What the user does to the microphone. */
+    microphoneButton: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = if (weak) colors.errorContainer else colors.primary,
-        contentColor = if (weak) colors.onErrorContainer else colors.onPrimary,
+        color = if (weak) colors.errorContainer else color,
+        contentColor = if (weak) colors.onErrorContainer else contentColor,
     ) {
         Row(Modifier.heightIn(min = CallStripDefaults.Height), verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -97,13 +99,7 @@ internal fun CallStrip(
                 )
                 Text(status, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
-            if (onMuteClicked != null) {
-                StripButton(
-                    icon = if (muted) Res.drawable.ic_mic_off else Res.drawable.ic_mic,
-                    label = stringResource(if (muted) Res.string.call_unmute else Res.string.call_mute),
-                    onClick = onMuteClicked,
-                )
-            }
+            microphoneButton()
             if (onEndClicked != null) {
                 StripButton(Res.drawable.ic_call_end_filled, endLabel, onEndClicked)
             }
@@ -115,8 +111,19 @@ internal object CallStripDefaults {
     val Height = 44.dp
 }
 
+/** Turns the microphone off, and on again. */
 @Composable
-private fun StripButton(icon: DrawableResource, label: String, onClick: () -> Unit) {
+internal fun StripMuteButton(muted: Boolean, onClick: () -> Unit) {
+    StripButton(
+        icon = if (muted) Res.drawable.ic_mic_off else Res.drawable.ic_mic,
+        label = stringResource(if (muted) Res.string.call_unmute else Res.string.call_mute),
+        onClick = onClick,
+    )
+}
+
+/** A button of a [CallStrip], as high as the strip is. */
+@Composable
+internal fun StripButton(icon: DrawableResource, label: String, onClick: () -> Unit) {
     Box(
         Modifier.size(width = 48.dp, height = CallStripDefaults.Height)
             .clickable(
@@ -145,5 +152,5 @@ private fun CallStripDarkPreview() {
 
 @Composable
 private fun PreviewStrip(weak: Boolean) {
-    CallStrip("Mariam", "2:14", "Call with Mariam, 2:14", weak, muted = false, {}, {}, {})
+    CallStrip("Mariam", "2:14", "Call with Mariam, 2:14", weak, {}, {}) { StripMuteButton(muted = false) {} }
 }

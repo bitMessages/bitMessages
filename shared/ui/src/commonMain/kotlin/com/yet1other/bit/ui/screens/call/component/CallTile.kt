@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -58,6 +60,7 @@ internal fun CallTile(
     top: Dp,
     modifier: Modifier = Modifier,
     speaking: Boolean = false,
+    color: Color = callControlColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier) {
@@ -93,6 +96,7 @@ internal fun CallTile(
             onClick,
             onDropped,
             speaking,
+            color,
             Modifier.align(AbsoluteAlignment.TopLeft)
                 .absoluteOffset { place.value.round() }
                 .pointerInput(Unit) {
@@ -112,10 +116,10 @@ private fun TileSurface(
     onClick: () -> Unit,
     onDropped: () -> Unit,
     speaking: Boolean,
+    color: Color,
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     val open = stringResource(Res.string.call_strip_open)
     val hide = stringResource(Res.string.call_tile_hide)
     Surface(
@@ -140,8 +144,8 @@ private fun TileSurface(
                 },
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
-        color = callControlColor(),
-        contentColor = colors.onSurface,
+        color = color,
+        contentColor = contentColorFor(color),
         shadowElevation = AppTokens.Elevation.level3,
         border = FloatingBarDefaults.border(),
     ) {

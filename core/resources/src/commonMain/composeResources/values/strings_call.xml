@@ -86,8 +86,64 @@
     <!-- 1: names, "Anna (host), Sam". 2: how many people are in it. 3: how many fit. -->
     <string name="call_bar_people">%1$s · %2$d of %3$d</string>
     <string name="call_bar_join">Join</string>
+    <!-- Over the Live area while somebody speaks there and the user does not listen. 1: a name. -->
+    <string name="call_bar_live_title">Live call</string>
+    <string name="call_bar_live_speaks">%1$s is speaking</string>
+    <string name="call_bar_listen">Listen</string>
     <!-- 1 and 2: how many people fit. -->
     <string name="call_bar_full">%1$d of %2$d people are in</string>
+
+    <!-- The page of the Live call: one person speaks at a time, and everyone nearby can hear it. -->
+    <string name="call_live_title">Live</string>
+    <!-- Under it. 1: how long the user listens, "2:14". -->
+    <string name="call_live_time">Live call · %1$s</string>
+    <string name="call_live_public">Public. Anyone nearby can hear this call</string>
+    <string name="call_live_nobody">Nobody is speaking</string>
+    <string name="call_live_nobody_note">Tap Talk, and everyone nearby hears you.</string>
+    <!-- After the user spoke, others go first. 1: seconds. -->
+    <string name="call_live_pause_note">Others go first now. You can talk again in %1$d s.</string>
+    <string name="call_live_no_microphone">The microphone did not start</string>
+    <string name="call_live_no_microphone_note">Another app may be using it. Tap Talk to try again.</string>
+    <string name="call_live_starting">Getting ready…</string>
+    <string name="call_live_starting_note">Speak when the button says Stop.</string>
+    <string name="call_live_you">You are speaking</string>
+    <string name="call_live_you_note">Tap Stop when you finish.</string>
+    <!-- At the end of a turn. 1: seconds. -->
+    <string name="call_live_you_last">Your turn ends in %1$d s</string>
+    <!-- 1: a name. -->
+    <string name="call_live_speaks">%1$s is speaking</string>
+    <string name="call_live_speaks_note">You can talk when %1$s finishes.</string>
+    <string name="call_live_first_note">You both started at the same time. %1$s goes first.</string>
+    <string name="call_live_far_note">Their voice does not reach your phone from so far away.</string>
+    <string name="call_live_muted_note">You muted %1$s. You can talk when they finish.</string>
+    <string name="call_live_lost">No sound from %1$s</string>
+    <string name="call_live_lost_note">%1$s may be too far away now. You stay in the call.</string>
+    <string name="call_live_weak">Weak connection. Some sound is missing</string>
+    <string name="call_live_before">Spoke before</string>
+    <!-- What a screen reader says for an avatar, which opens a menu. 1: a name. -->
+    <string name="call_live_person_label">%1$s. Open options</string>
+    <string name="call_live_before_label">%1$s spoke before. Open options</string>
+    <string name="call_live_talk">Talk</string>
+    <string name="call_live_talk_label">Talk. Everyone nearby will hear you</string>
+    <!-- On the button and for a screen reader, while it cannot be pressed. 1: a name. -->
+    <string name="call_live_busy">Busy</string>
+    <string name="call_live_busy_label">Talk. Not available while %1$s speaks</string>
+    <string name="call_live_wait_label">Talk. Not available yet</string>
+    <string name="call_live_stop">Stop</string>
+    <string name="call_live_stop_label">Stop talking</string>
+    <!-- Once it is over for this phone. 1: how long the user listened. -->
+    <string name="call_live_over">Live call ended · %1$s</string>
+    <string name="call_live_over_taken_note">A phone call or another app took the sound.</string>
+    <string name="call_live_again">Listen again</string>
+
+    <!-- The sheet of somebody who speaks in the Live call. -->
+    <string name="call_live_person_spoke">Spoke in the Live call</string>
+    <string name="call_live_person_mute">Mute for me</string>
+    <string name="call_live_person_unmute">Unmute for me</string>
+    <string name="call_live_person_message">Write a message</string>
+    <string name="call_live_person_block">Block</string>
+    <string name="call_live_person_no_chat">The chat could not be opened. Try again.</string>
+    <string name="call_live_person_no_block">They could not be blocked. Try again.</string>
 
     <!-- The chips of the page. -->
     <string name="call_chip_encrypted">Encrypted · phone to phone</string>
@@ -118,6 +174,14 @@
     <!-- Of a group. 1: its name. 2: who speaks, or how long they talk. -->
     <string name="call_strip_group">%1$s: %2$s</string>
     <string name="call_strip_group_label">Call in %1$s, %2$s</string>
+    <!-- Of the Live call. 1: a name. -->
+    <string name="call_strip_live_nobody">Live: nobody speaks</string>
+    <string name="call_strip_live_you">Live: you speak</string>
+    <string name="call_strip_live_speaks">Live: %1$s speaks</string>
+    <!-- 1: one of the three above. 2: how long the user listens. -->
+    <string name="call_strip_live_label">%1$s, %2$s</string>
+    <string name="call_tile_live">Live</string>
+    <string name="call_tile_live_you">You</string>
     <string name="call_strip_open">Open the call</string>
     <string name="call_tile_hide">Hide the tile</string>
 

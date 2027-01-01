@@ -28,12 +28,19 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.call.group.GroupCallComponent
+import com.yet1other.bit.feature.call.live.main.LiveCallComponent
+import com.yet1other.bit.feature.call.live.person.LivePersonComponent
 import com.yet1other.bit.feature.call.main.CallComponent
+import com.yet1other.bit.feature.call.question.CallQuestionComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.root.main.RootComponent.CallChild
 import com.yet1other.bit.ui.common.refuseTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.block.BlockPeerDialog
 import com.yet1other.bit.ui.screens.call.component.CallStripDefaults
 import com.yet1other.bit.ui.screens.call.group.GroupCallFace
+import com.yet1other.bit.ui.screens.call.live.LiveCallFace
+import com.yet1other.bit.ui.screens.call.live.LivePersonSheet
 import com.yet1other.bit.ui.screens.call.main.PrivateCallFace
 import com.yet1other.bit.ui.screens.call.question.CallQuestionSheet
 import com.yet1other.bit.ui.screens.call.start.StartCallSheet
@@ -103,6 +110,14 @@ private fun callFace(call: CallChild): CallFace? =
                 ?.let {
                     GroupCallFace(call.component, it)
                 }
+        is CallChild.Live ->
+            call.component.model
+                .subscribeAsState()
+                .value
+                .takeIf { it.call != null }
+                ?.let {
+                    LiveCallFace(call.component, it)
+                }
     }
 
 /**
@@ -145,22 +160,33 @@ private val BelowTopBar = 72.dp
 
 @Composable
 private fun CallSheets(call: CallChild?) {
-    val (question, start) =
-        when (call) {
-            is CallChild.Private ->
-                when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
-                    is CallComponent.Sheet.Question -> sheet.component to null
-                    is CallComponent.Sheet.Start -> null to sheet.component
-                    null -> null to null
-                }
-            is CallChild.Group ->
-                when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
-                    is GroupCallComponent.Sheet.Question -> sheet.component to null
-                    is GroupCallComponent.Sheet.Start -> null to sheet.component
-                    null -> null to null
-                }
-            null -> null to null
-        }
+    var question: CallQuestionComponent? = null
+    var start: StartCallComponent? = null
+    var person: LivePersonComponent? = null
+    when (call) {
+        is CallChild.Private ->
+            when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
+                is CallComponent.Sheet.Question -> question = sheet.component
+                is CallComponent.Sheet.Start -> start = sheet.component
+                null -> Unit
+            }
+        is CallChild.Group ->
+            when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
+                is GroupCallComponent.Sheet.Question -> question = sheet.component
+                is GroupCallComponent.Sheet.Start -> start = sheet.component
+                null -> Unit
+            }
+        is CallChild.Live ->
+            when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
+                is LiveCallComponent.Sheet.Question -> question = sheet.component
+                is LiveCallComponent.Sheet.Start -> start = sheet.component
+                is LiveCallComponent.Sheet.Person -> person = sheet.component
+                is LiveCallComponent.Sheet.Block -> BlockPeerDialog(sheet.component)
+                null -> Unit
+            }
+        null -> Unit
+    }
     CallQuestionSheet(question)
     StartCallSheet(start)
+    LivePersonSheet(person)
 }

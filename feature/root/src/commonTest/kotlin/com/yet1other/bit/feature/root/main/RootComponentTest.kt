@@ -17,6 +17,9 @@ import com.yet1other.bit.domain.call.CallStage
 import com.yet1other.bit.domain.call.group.GroupCall
 import com.yet1other.bit.domain.call.group.GroupCallOutcome
 import com.yet1other.bit.domain.call.group.GroupCallStage
+import com.yet1other.bit.domain.call.live.LiveCall
+import com.yet1other.bit.domain.call.live.LiveCallEnd
+import com.yet1other.bit.domain.call.live.LiveCallVoice
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -49,6 +52,8 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.call.group.GroupCallComponent
 import com.yet1other.bit.feature.call.group.PreviewGroupCallComponent
+import com.yet1other.bit.feature.call.live.main.LiveCallComponent
+import com.yet1other.bit.feature.call.live.main.PreviewLiveCallComponent
 import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.call.main.PreviewCallComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
@@ -241,9 +246,11 @@ class RootComponentTest {
     private val recorded = mutableListOf<ChatId>()
     private val calls = FakeCallRepository()
     private val groupCalls = FakeGroupCallRepository()
+    private val live = FakeLiveCallRepository()
     private val callsShown = mutableListOf<Long>()
     private var callOutput: (CallComponent.Output) -> Unit = {}
     private var groupCallOutput: (GroupCallComponent.Output) -> Unit = {}
+    private var liveCallOutput: (LiveCallComponent.Output) -> Unit = {}
     private val startChats = mutableListOf<ChatId?>()
     private val startInvited = mutableListOf<Boolean?>()
     private var keeper = StateKeeperDispatcher()
@@ -290,9 +297,14 @@ class RootComponentTest {
                         groupCallOutput = onOutput
                         PreviewGroupCallComponent(GroupCallComponent.Model())
                     },
+                    liveCall = { _, _, onOutput ->
+                        liveCallOutput = onOutput
+                        PreviewLiveCallComponent(LiveCallComponent.Model())
+                    },
                 ),
             calls = calls,
             groupCalls = groupCalls,
+            live = live,
             storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
         )
 
@@ -707,7 +719,33 @@ class RootComponentTest {
         assertNull(groupCalls.call.value)
     }
 
+    @Test
+    fun liveIsACallAsTheOthers() {
+        identityState.value = ready
+        val root = root()
+        live.call.value = LIVE_CALL
+        assertIs<RootComponent.CallChild.Live>(root.callSlot.value.child?.instance)
+        liveCallOutput(LiveCallComponent.Output.OpenChat(ChatId(9)))
+        assertEquals(listOf(ChatId(9)), opened)
+
+        live.call.value = LIVE_CALL.copy(end = LiveCallEnd.SoundTaken)
+        assertIs<RootComponent.CallChild.Live>(root.callSlot.value.child?.instance)
+        calls.call.value = CALL
+        assertIs<RootComponent.CallChild.Private>(root.callSlot.value.child?.instance)
+        assertNull(live.call.value)
+    }
+
     private companion object {
+        val LIVE_CALL =
+            LiveCall(
+                id = 1,
+                sinceMs = 0,
+                voice = LiveCallVoice.Nobody(pauseUntilMs = 0),
+                spokeBefore = emptyList(),
+                muted = emptySet(),
+                speaker = true,
+            )
+
         val GROUP_CALL =
             GroupCall(
                 id = 1,

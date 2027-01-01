@@ -8,6 +8,7 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.call.group.GroupCallComponent
+import com.yet1other.bit.feature.call.live.main.LiveCallComponent
 import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
@@ -63,6 +64,8 @@ interface RootComponent : BackHandlerOwner {
         class Private(val component: CallComponent) : CallChild()
 
         class Group(val component: GroupCallComponent) : CallChild()
+
+        class Live(val component: LiveCallComponent) : CallChild()
     }
 
     /**

@@ -14,19 +14,20 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_mic
 import com.yet1other.bit.resources.ic_mic_off
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** The line at the bottom of a [CallTile]. [muted] is null while there is nothing to mute. */
+/** The line at the bottom of a [CallTile]. */
 @Composable
-internal fun CallTileStatus(status: String, muted: Boolean?, modifier: Modifier = Modifier) {
+internal fun CallTileStatus(status: String, icon: DrawableResource?, modifier: Modifier = Modifier) {
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (muted != null) {
+        if (icon != null) {
             Icon(
-                painterResource(if (muted) Res.drawable.ic_mic_off else Res.drawable.ic_mic),
+                painterResource(icon),
                 contentDescription = null,
                 modifier = Modifier.size(AppTokens.Size.iconSmall),
             )
@@ -34,3 +35,6 @@ internal fun CallTileStatus(status: String, muted: Boolean?, modifier: Modifier 
         Text(status, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+internal fun microphoneIcon(muted: Boolean): DrawableResource =
+    if (muted) Res.drawable.ic_mic_off else Res.drawable.ic_mic

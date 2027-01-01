@@ -18,15 +18,21 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.call.Call
 import com.yet1other.bit.domain.call.CallRepository
+import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.group.GroupCall
 import com.yet1other.bit.domain.call.group.GroupCallRepository
 import com.yet1other.bit.domain.call.group.GroupCallStage
+import com.yet1other.bit.domain.call.live.LiveCall
+import com.yet1other.bit.domain.call.live.LiveCallRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.call.group.GroupCallComponent
+import com.yet1other.bit.feature.call.live.main.LiveCallComponent
 import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
@@ -46,6 +52,7 @@ internal class DefaultRootComponent(
     private val factories: RootFactories,
     private val calls: CallRepository,
     private val groupCalls: GroupCallRepository,
+    private val live: LiveCallRepository,
     storeFactory: RootStoreFactory,
 ) : RootComponent, ComponentContext by componentContext {
 
@@ -95,6 +102,8 @@ internal class DefaultRootComponent(
                     RootComponent.CallChild.Private(factories.call(context, config.id, ::onCallOutput))
                 is CallConfig.Group ->
                     RootComponent.CallChild.Group(factories.groupCall(context, config.id, ::onGroupCallOutput))
+                is CallConfig.Live ->
+                    RootComponent.CallChild.Live(factories.liveCall(context, config.id, ::onLiveCallOutput))
             }
         }
 
@@ -114,26 +123,37 @@ internal class DefaultRootComponent(
         }
     }
 
+    private fun onLiveCallOutput(output: LiveCallComponent.Output) {
+        when (output) {
+            is LiveCallComponent.Output.OpenChat -> tabs?.openChat(output.id)
+        }
+    }
+
     /** One component for each call, for as long as there is one. */
     private suspend fun followCalls() {
-        combine(calls.call, groupCalls.call) { call, group ->
-                when {
-                    group == null -> call?.let { CallConfig.Private(it.id) }
-                    call == null -> CallConfig.Group(group.id)
-                    // What one of them still says after its end makes room for the other.
-                    group.stage is GroupCallStage.Over -> {
-                        groupCalls.dismiss(group.id)
-                        CallConfig.Private(call.id)
-                    }
-                    else -> {
-                        calls.dismiss(call.id)
-                        CallConfig.Group(group.id)
-                    }
-                }
+        combine(calls.call, groupCalls.call, live.call) { call, group, live ->
+                val all = listOfNotNull(call?.toShown(), group?.toShown(), live?.toShown())
+                val shown = all.firstOrNull { !it.isOver } ?: all.firstOrNull()
+                // What the others still say after their end makes room for it.
+                all.forEach { if (it != shown && it.isOver) dismiss(it.config) }
+                shown?.config
             }
             .distinctUntilChanged()
             .collect { if (it == null) callNavigation.dismiss() else callNavigation.activate(it) }
     }
+
+    private fun Call.toShown() = ShownCall(CallConfig.Private(id), isOver = stage is CallStage.Over)
+
+    private fun GroupCall.toShown() = ShownCall(CallConfig.Group(id), isOver = stage is GroupCallStage.Over)
+
+    private fun LiveCall.toShown() = ShownCall(CallConfig.Live(id), isOver = end != null)
+
+    private fun dismiss(call: CallConfig) =
+        when (call) {
+            is CallConfig.Private -> calls.dismiss(call.id)
+            is CallConfig.Group -> groupCalls.dismiss(call.id)
+            is CallConfig.Live -> live.dismiss(call.id)
+        }
 
     override fun openWipe() {
         if (wipeSlot.value.child == null) wipeNavigation.activate(WipeConfig)
@@ -241,7 +261,11 @@ internal class DefaultRootComponent(
         data class Private(val id: Long) : CallConfig
 
         data class Group(val id: Long) : CallConfig
+
+        data class Live(val id: Long) : CallConfig
     }
+
+    private data class ShownCall(val config: CallConfig, val isOver: Boolean)
 
     /**
      * The chat the app was asked for goes from [Waiting] to [Tab] when the identity is ready. It waits here and not in
@@ -266,6 +290,7 @@ internal class RootFactories(
     val wipe: WipeComponent.Factory,
     val call: CallComponent.Factory,
     val groupCall: GroupCallComponent.Factory,
+    val liveCall: LiveCallComponent.Factory,
 )
 
 @Inject
@@ -273,8 +298,9 @@ internal class DefaultRootComponentFactory(
     private val factories: RootFactories,
     private val calls: CallRepository,
     private val groupCalls: GroupCallRepository,
+    private val live: LiveCallRepository,
     private val storeFactory: RootStoreFactory,
 ) : RootComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent =
-        DefaultRootComponent(componentContext, startLink, factories, calls, groupCalls, storeFactory)
+        DefaultRootComponent(componentContext, startLink, factories, calls, groupCalls, live, storeFactory)
 }
