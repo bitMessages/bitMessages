@@ -54,6 +54,8 @@ import kotlinx.io.readByteArray
  * messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).
  *
  * Groups (ADR-061), sent only to a peer with [PeerCapabilities.GROUPS]: [GroupPayload].
+ *
+ * Calls (ADR-047 §3), sent only to a peer with [PeerCapabilities.CALLS] and only over its own link: [CallPayload].
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -533,12 +535,14 @@ sealed interface InnerPayload {
                 FILE_COMPLETE,
                 FILE_CANCEL -> PeerCapabilities.FILE
                 in GroupPayload.CODES -> PeerCapabilities.GROUPS
+                in CallPayload.CODES -> PeerCapabilities.CALLS
                 else -> null
             }
 
         fun encode(payload: InnerPayload): ByteArray =
             when (payload) {
                 is GroupPayload -> GroupPayload.encode(payload)
+                is CallPayload -> CallPayload.encode(payload)
                 is PrivateMessage -> {
                     val text = payload.text.encodeToByteArray()
                     require(text.size <= MAX_TEXT_BYTES) { "text over $MAX_TEXT_BYTES B" }
@@ -699,7 +703,7 @@ sealed interface InnerPayload {
 
         /** Unknown codes are [Decoded.Malformed]; the caller drops and counts them. */
         fun decode(bytes: ByteArray): Decoded<InnerPayload> {
-            val (rest, key) = GroupPayload.apart(bytes)
+            val (rest, key) = KeyInPayload.apart(bytes)
             return decode(rest, key).also { if (it is Decoded.Malformed) key?.fill(0) }
         }
 
@@ -832,6 +836,7 @@ sealed interface InnerPayload {
                         )
                     }
                     in GroupPayload.CODES -> GroupPayload.decode(code, rest(), key)
+                    in CallPayload.CODES -> CallPayload.decode(code, rest(), key)
                     else -> malformed("inner code")
                 }
             }
@@ -869,13 +874,7 @@ sealed interface InnerPayload {
             val readUpTo = fields[T_READ_UP_TO]?.also { if (it.size != 16) malformed("readUpTo size") }
             return MediaMessage(
                 messageId = MessageId.of(fields.exact(T_ID, 16)),
-                senderSeq =
-                    fields.exact(T_SEQ, 4).let {
-                        ((it[0].toLong() and 0xFF) shl 24) or
-                            ((it[1].toLong() and 0xFF) shl 16) or
-                            ((it[2].toLong() and 0xFF) shl 8) or
-                            (it[3].toLong() and 0xFF)
-                    },
+                senderSeq = senderSeq(fields),
                 sentAtMs = fields.exact(T_SENT_AT, 8).readLongAt(0),
                 mime = mime,
                 size = size,
@@ -928,13 +927,7 @@ sealed interface InnerPayload {
             return FileOffer(
                 eventId = MessageId.of(fields.exact(T_OFFER_EVENT, 16)),
                 messageId = MessageId.of(fields.exact(T_ID, 16)),
-                senderSeq =
-                    fields.exact(T_SEQ, 4).let {
-                        ((it[0].toLong() and 0xFF) shl 24) or
-                            ((it[1].toLong() and 0xFF) shl 16) or
-                            ((it[2].toLong() and 0xFF) shl 8) or
-                            (it[3].toLong() and 0xFF)
-                    },
+                senderSeq = senderSeq(fields),
                 sentAtMs = fields.exact(T_SENT_AT, 8).readLongAt(0),
                 // Whatever the sender did not clean is cleaned here: it is shown, and a copy gets this name.
                 name = FileName.clean(utf8(fields[T_NAME] ?: malformed("no name"))) ?: malformed("name"),
@@ -950,6 +943,14 @@ sealed interface InnerPayload {
                     fields[T_READ_UP_TO]?.let { if (it.size != 16) malformed("readUpTo size") else MessageId.of(it) },
             )
         }
+
+        private fun senderSeq(fields: Map<Int, ByteArray>): Long =
+            fields.exact(T_SEQ, 4).let {
+                ((it[0].toLong() and 0xFF) shl 24) or
+                    ((it[1].toLong() and 0xFF) shl 16) or
+                    ((it[2].toLong() and 0xFF) shl 8) or
+                    (it[3].toLong() and 0xFF)
+            }
 
         private fun u16At(bytes: ByteArray, at: Int): Int =
             ((bytes[at].toInt() and 0xFF) shl 8) or (bytes[at + 1].toInt() and 0xFF)

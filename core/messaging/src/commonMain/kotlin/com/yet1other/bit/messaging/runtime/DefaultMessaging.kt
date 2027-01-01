@@ -496,6 +496,7 @@ class DefaultMessaging(
                 directory,
                 known::contains,
                 nonces = { links.links.value[it]?.nonces },
+                own = PeerCapabilities.SUPPORTED,
             )
         gate.attach(sealed)
         val session = SessionPastBlocks(sealed, blocks)

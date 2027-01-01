@@ -25,8 +25,10 @@ import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.group.GroupInput
+import com.yet1other.bit.messaging.inner.CallPayload
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.inner.KeyInPayload
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.messaging.voice.VoiceParts
@@ -103,6 +105,8 @@ internal constructor(
     private val files: FileOffers,
     /** VERIFY_REQUEST, CONFIRM and REJECT that came over the peer's own proven link. */
     private val verify: (PeerId, InnerPayload) -> Unit = { _, _ -> },
+    /** What came over the peer's own proven link about a call; it takes over the keys. */
+    private val calls: (PeerId, CallPayload) -> Unit = { _, payload -> payload.forgetKey() },
     /** What members of groups tell each other, and the acks of it. */
     private val groups: GroupInput = GroupInput.None,
     /** As [toDelivery], for what a stored row already says: it waits for room. */
@@ -261,7 +265,7 @@ internal constructor(
                 try {
                     receive(it)
                 } finally {
-                    GroupPayload.forget(it.inner)
+                    KeyInPayload.forget(it.inner)
                 }
             }
         }
@@ -681,7 +685,18 @@ internal constructor(
                         } else {
                             mutableCounters.update { it.copy(verifyNotNear = it.verifyNotNear + 1) }
                         }
+                    is CallPayload -> call(payload, inner)
                 }
+        }
+    }
+
+    /** A call is never offered over a relay (ADR-047 §1). */
+    private fun call(payload: InboundPayload, call: CallPayload) {
+        if (payload.bound) {
+            calls(payload.from, call)
+        } else {
+            call.forgetKey()
+            mutableCounters.update { it.copy(callsNotNear = it.callsNotNear + 1) }
         }
     }
 

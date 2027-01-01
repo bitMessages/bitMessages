@@ -308,13 +308,15 @@ class SimNode(
             directory: PeerDirectory,
             known: (PeerId) -> Boolean,
             nonces: (LinkId) -> LinkNonces?,
+            own: PeerCapabilities,
         ) =
             SessionManager(
                     identity,
                     mesh,
                     scope,
                     clock,
-                    ownCapabilities = capabilities,
+                    ownCapabilities =
+                        PeerCapabilities(capabilities.features or (own.features and PeerCapabilities.CALLS)),
                     known = known,
                     directory = directory,
                     random = bytes,

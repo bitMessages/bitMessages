@@ -9,6 +9,7 @@ import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.inner.KeyInPayload
 import com.yet1other.bit.messaging.model.MessageId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -89,7 +90,7 @@ class GroupPayloadTest {
         for (bytes in listOf(invite, update)) {
             assertEquals(1, key.toHex().toRegex().findAll(bytes.toHex()).count())
             val before = bytes.copyOf()
-            val (rest, found) = GroupPayload.apart(bytes)
+            val (rest, found) = KeyInPayload.apart(bytes)
             assertContentEquals(key, found)
             assertEquals(bytes.toHex().replace(key.toHex(), "00".repeat(32)), rest.toHex())
             assertContentEquals(before, bytes, "a decoder changes nothing")
@@ -97,7 +98,7 @@ class GroupPayloadTest {
                 bytes.copyOf(size).also(GroupPayload::forget).all { it == 0.toByte() },
                 "$size B",
             )
-            for (size in 0..bytes.size) GroupPayload.apart(bytes.copyOf(size))
+            for (size in 0..bytes.size) KeyInPayload.apart(bytes.copyOf(size))
         }
         assertContentEquals(
             key,
