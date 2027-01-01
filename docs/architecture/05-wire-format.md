@@ -71,7 +71,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 | 0x02 | LEAVE | broadcast, TTL 3 | yes | — |
 | 0x03 | LIVE_MESSAGE | broadcast, TTL 7 | yes ([ADR-011](adr/011-signed-live-messages.md)) | TLV: 0x81 messageId(16), 0x82 text (≤ 500 B), 0x03 replyTo(16) |
 | 0x04 | LIVE_REACTION | broadcast, TTL 7 | yes | TLV: 0x81 target(16), 0x82 emoji (0..35 B, empty = removed), 0x83 version(8); one per person and message ([ADR-046](adr/046-live-area-v2.md), not implemented) |
-| 0x05 | TALK_FRAME | direct link only (`hops == 0`) | no | talkId(8) seq(4) ciphertext(90) tag(16); 3 Opus frames of 30 B, a key per talk and direction ([ADR-047](adr/047-live-talk.md), not implemented) |
+| 0x05 | TALK_FRAME | direct link only (`hops == 0`) | no | talkId(8) seq(4) ciphertext(92) tag(16); plaintext: who speaks (1, a bit per place of a group call), 0 (1), 3 Opus frames of 30 B; a key per call and direction; nonce = seq, additional data = sender, recipient, talkId and seq ([ADR-047](adr/047-live-talk.md)). Both first bytes are 0 in a private call |
 | 0x10 | NOISE_HANDSHAKE | directed | no | stage(1) + Noise message; payload of messages 2 and 3: protocolVersion, signingKey, bindSignature, capabilities ([ADR-029](adr/029-identity-in-handshake.md)) |
 | 0x11 | NOISE_TRANSPORT | directed | no | nonce(8) + ciphertext + tag(16); plaintext `length(2) ‖ inner ‖ zeros`, packet padded to 256/512/1 024 (ADR-029); inner length 0 = session confirmation (ADR-030 amendment), handled by the session layer |
 | 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) head(12, masked) ciphertext (padded 256/512/1 024), [05-group-packets](05-group-packets.md) |
@@ -93,7 +93,7 @@ Nested fields of the handshake's TLV 0x04 `capabilities` (≤ 64 B, §5.4 rules)
 
 | Nested type | Field | Size | Meaning |
 |---|---|---|---|
-| 0x01 | chatFeatures | 1 | bit 0 reactions, bit 1 delete, bit 2 typing, bit 3 read, bit 4 live talk (ADR-047, not implemented), bit 5 voice notes in parts; bits 6-7 free |
+| 0x01 | chatFeatures | 1 | bit 0 reactions, bit 1 delete, bit 2 typing, bit 3 read, bit 4 calls (ADR-047), bit 5 voice notes in parts; bits 6-7 free |
 | 0x02 | moreFeatures | 1..8 | bit 0 edit, bit 7 photos, bit 8 files ([ADR-049](adr/049-photos-and-files.md)); the other bits of 1-9 reserved ([ADR-048](adr/048-message-features.md)) |
 | 0x03-0x7F, 0x82-0xFF | free | | taken by an ADR that names them (034, Wi-Fi Aware, takes its fast-transfer flags here) |
 
@@ -110,7 +110,7 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x07 | AVATAR_REQUEST / 0x08 AVATAR | hash / image (≤ 8 KiB, metadata stripped) |
 | 0x09 | DELETE | eventId(16), targets (16 B each, 1..32) |
 | 0x0A | TYPING | state(1); direct link only, never stored or retried |
-| 0x0B-0x0D | TALK_OFFER, TALK_ANSWER, TALK_END | talkId(8), key(32), codec, result, reason; direct link only, never stored ([ADR-047](adr/047-live-talk.md), not implemented); 0x0E held for turns |
+| 0x0B-0x0D | TALK_OFFER, TALK_ANSWER, TALK_END | talkId(8), key(32), codec, result, reason; direct link only, never stored ([ADR-047](adr/047-live-talk.md)); 0x0E held for turns |
 | 0x10 | VERIFY_REQUEST | `81` V(16), the one-time value of the scanned code. Only over a bound link, as the next two; elsewhere dropped and counted. Repeated every 3 s for 60 s |
 | 0x11 | VERIFY_CONFIRM | `81` V(16) |
 | 0x12 | VERIFY_REJECT | `81` V(16), `82` reason(1): 1 different code; 2 and every other value: V unknown, old or used |
