@@ -360,6 +360,10 @@ private fun itemsOf(
                     items += Item.InGroup(entry.key.value, entry.by?.name, entry.what)
                     continue
                 }
+                is ChatNote.Call -> {
+                    items += Item.Call(entry.key.value, entry.call, clockOf(at))
+                    continue
+                }
                 is ChatNote.YouLeft -> {
                     items += Item.System(entry.key.value, SystemEvent.LeftArea, time = clockOf(at))
                     continue

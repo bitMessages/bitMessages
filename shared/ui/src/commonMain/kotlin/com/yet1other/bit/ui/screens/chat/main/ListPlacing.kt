@@ -142,9 +142,9 @@ internal fun RowsShownEffect(
             val seen =
                 listState.layoutInfo.visibleItemsInfo.filter { info ->
                     val visible = minOf(info.offset + info.size, listState.room) - maxOf(info.offset, 0)
-                    (info.contentType == ROW_MESSAGE || info.contentType == ROW_SYSTEM) &&
-                        visible > 0 &&
-                        visible >= minOf(info.size / 2, enough)
+                    (info.contentType == ROW_MESSAGE ||
+                        info.contentType == ROW_SYSTEM ||
+                        info.contentType == ROW_CALL) && visible > 0 && visible >= minOf(info.size / 2, enough)
                 }
             if (seen.isEmpty()) null else seen.maxBy { it.index }.key as String to seen.minBy { it.index }.key as String
         }
@@ -217,6 +217,7 @@ internal const val ROW_NEW_MESSAGES = 1
 internal const val ROW_SYSTEM = 2
 internal const val ROW_MESSAGE = 3
 internal const val ROW_TYPING = 4
+internal const val ROW_CALL = 5
 
 /**
  * The rows that arrived at the end of the chat while the window reached it: each rises in once, when it is first drawn.

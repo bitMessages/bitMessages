@@ -4,6 +4,8 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
@@ -86,6 +88,8 @@ import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.text.PreviewSelectTextComponent
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -156,6 +160,9 @@ class PreviewChatComponent(
         /** Saved messages (C16): your note, a forwarded copy and a reply to it. */
         Saved,
         SavedEmpty,
+
+        /** Calls that are over, each in another way. */
+        Calls,
 
         /** The Live area (C5): two people called Alex, a peer without a nickname, a reply, "joined the area". */
         Live,
@@ -1118,6 +1125,9 @@ private fun live(): List<PreviewEntry> =
 
 private fun line(id: String, event: SystemEvent, time: String?) = PreviewEntry.Line(Item.System(id, event, time))
 
+private fun call(id: String, outgoing: Boolean, outcome: CallOutcome, time: String, talked: Duration = Duration.ZERO) =
+    PreviewEntry.Line(Item.Call(id, PastCall(Instant.parse("2026-12-01T$time:00Z"), outgoing, outcome, talked), time))
+
 /** The design's `base`: 1 in, 2 out (read), 3 in. */
 private fun base(): List<PreviewEntry.Message> =
     listOf(
@@ -1426,6 +1436,14 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
         PreviewChatComponent.State.SavedEmpty,
         PreviewChatComponent.State.LiveEmpty,
         PreviewChatComponent.State.LiveNoBluetooth -> emptyList()
+        PreviewChatComponent.State.Calls ->
+            base.take(2) +
+                listOf(
+                    call("c1", outgoing = true, CallOutcome.Ended, "14:10", 134.seconds),
+                    call("c2", outgoing = true, CallOutcome.NoAnswer, "14:18"),
+                    call("c3", outgoing = false, CallOutcome.NoAnswer, "14:25"),
+                    call("c4", outgoing = false, CallOutcome.Lost, "14:32", 45.seconds),
+                )
         PreviewChatComponent.State.Live -> live()
         PreviewChatComponent.State.LiveNames -> liveNames()
         PreviewChatComponent.State.LiveNotSent -> live() + notSent()

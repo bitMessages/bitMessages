@@ -96,7 +96,10 @@ import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
+import com.yet1other.bit.ui.common.callRowText
 import com.yet1other.bit.ui.common.fileText
+import com.yet1other.bit.ui.common.icon
+import com.yet1other.bit.ui.common.iconColor
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameWithCode
@@ -392,6 +395,8 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
                 ?.takeIf { it.mine && !row.typing && row.draft == null && !row.blocked }
                 ?.status
         if (row.blocked) RowIcon(Res.drawable.ic_block)
+        val call = (preview as? ChatsComponent.Preview.Call)?.call?.takeIf { !row.typing && row.draft == null }
+        if (call != null && !row.blocked) RowIcon(call.icon, tint = call.iconColor)
         if (status != null) {
             val failed = status == ChatsComponent.Status.Failed
             RowIcon(status.icon, tint = if (failed) colors.error else colors.onSurfaceVariant)
@@ -516,6 +521,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String =
         }
         is ChatsComponent.Preview.Invitation ->
             stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
+        is ChatsComponent.Preview.Call -> callRowText(preview.call)
         is ChatsComponent.Preview.Reaction ->
             stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
     }

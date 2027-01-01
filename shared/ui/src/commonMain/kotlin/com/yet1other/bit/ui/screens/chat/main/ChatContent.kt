@@ -125,6 +125,7 @@ import com.yet1other.bit.ui.screens.chat.component.AttachPanel
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
+import com.yet1other.bit.ui.screens.chat.component.CallRow
 import com.yet1other.bit.ui.screens.chat.component.ChatComposer
 import com.yet1other.bit.ui.screens.chat.component.ChatEmpty
 import com.yet1other.bit.ui.screens.chat.component.ChatSearchBar
@@ -807,6 +808,7 @@ private fun MessageList(
                     is Item.NewMessages -> ROW_NEW_MESSAGES
                     is Item.System,
                     is Item.InGroup -> ROW_SYSTEM
+                    is Item.Call -> ROW_CALL
                     is Item.Message -> ROW_MESSAGE
                 }
             },
@@ -836,6 +838,7 @@ private fun MessageList(
                     is Item.System ->
                         SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
                     is Item.InGroup -> GroupEventRow(item, Modifier.padding(horizontal = 16.dp))
+                    is Item.Call -> CallRow(item, Modifier.padding(horizontal = 16.dp))
                     is Item.Message ->
                         MessageRow(
                             message = item,
@@ -1119,6 +1122,10 @@ private fun ChatEmptyLargeTextDarkPreview() = ChatPreview(PreviewChatComponent.S
 @Preview @Composable private fun ChatSavedPreview() = ChatPreview(PreviewChatComponent.State.Saved)
 
 @Preview @Composable private fun ChatSavedEmptyPreview() = ChatPreview(PreviewChatComponent.State.SavedEmpty)
+
+@Preview @Composable private fun ChatCallsPreview() = ChatPreview(PreviewChatComponent.State.Calls)
+
+@Preview @Composable private fun ChatCallsDarkPreview() = ChatPreview(PreviewChatComponent.State.Calls, dark = true)
 
 @Preview @Composable private fun ChatLivePreview() = ChatPreview(PreviewChatComponent.State.Live)
 

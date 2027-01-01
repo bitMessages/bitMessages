@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.FileState
@@ -472,6 +473,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** What happened to a group: [what] was done by [by], null for you. */
         data class InGroup(override val id: String, val by: PeerName?, val what: GroupEvent) : Item
+
+        /** A call of this chat that is over. Only this phone has the line. [time]: when it began, "14:20". */
+        data class Call(override val id: String, val call: PastCall, val time: String) : Item
 
         data class Message(
             /** Of an album: its first photo's. What is done with it is done to all of them. */

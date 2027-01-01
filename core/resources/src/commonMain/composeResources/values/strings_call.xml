@@ -1,0 +1,26 @@
+<resources>
+    <!-- Calls (shared/ui screens/call, and their lines in the chats). -->
+
+    <!-- A past call, in the chat and in the list of chats. -->
+    <string name="call_line_outgoing">Outgoing call</string>
+    <string name="call_line_incoming">Incoming call</string>
+    <string name="call_line_missed">Missed call</string>
+    <!-- Under it. 1: the time of day. 2: how long they talked, or one of the lines below. -->
+    <string name="call_line_details">%1$s · %2$s</string>
+    <string name="call_line_no_answer">no answer</string>
+    <string name="call_line_declined">declined</string>
+    <string name="call_line_busy">in another call</string>
+    <string name="call_line_not_started">could not start</string>
+    <string name="call_line_lost">connection lost</string>
+    <string name="call_line_call_back">tap to call back</string>
+    <!-- What a screen reader says a tap on it does. -->
+    <string name="call_line_action">Call</string>
+    <!-- In the list of chats. 1: how long they talked. -->
+    <string name="call_row_talked">Call, %1$s</string>
+    <string name="call_row_no_answer">Outgoing call, no answer</string>
+
+    <!-- How long a call was: "45 s", "2 min 14 s", "1 h 5 min". -->
+    <string name="call_length_seconds">%1$d s</string>
+    <string name="call_length_minutes">%1$d min %2$d s</string>
+    <string name="call_length_hours">%1$d h %2$d min</string>
+</resources>
