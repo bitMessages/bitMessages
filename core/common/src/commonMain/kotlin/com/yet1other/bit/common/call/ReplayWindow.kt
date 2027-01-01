@@ -1,7 +1,7 @@
-package com.yet1other.bit.messaging.call.sound
+package com.yet1other.bit.common.call
 
 /** The last [SIZE] numbers of a talk: each is taken once, and older ones not at all. */
-internal class ReplayWindow {
+class ReplayWindow {
     private var newest = -1L
 
     /** Bit n: [newest] - n was taken. */
