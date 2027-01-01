@@ -114,6 +114,7 @@ internal class StackPhone(
                 daos.files,
                 daos.blocks,
                 daos.verified,
+                daos.events,
                 daos.settings,
                 daos.groups,
                 DefaultGroupKeyStore(MemorySecretStore()),

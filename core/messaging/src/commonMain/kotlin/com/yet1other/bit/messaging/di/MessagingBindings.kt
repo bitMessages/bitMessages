@@ -5,6 +5,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.event.PrivateEventDao
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.database.identity.IdentityDao
@@ -64,6 +65,7 @@ abstract class MessagingBindings {
             files: FileDao,
             blocks: BlockDao,
             verified: VerifyDao,
+            events: PrivateEventDao,
             settings: SettingDao,
             groups: GroupDao,
             groupKeys: GroupKeyStore,
@@ -85,6 +87,7 @@ abstract class MessagingBindings {
                 files,
                 blocks,
                 verified,
+                events,
                 settings,
                 groups,
                 groupKeys,

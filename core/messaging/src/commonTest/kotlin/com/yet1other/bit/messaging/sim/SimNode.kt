@@ -21,6 +21,7 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.OwnReactions
 import com.yet1other.bit.database.message.model.OwnReactionsResult
 import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.outbox.SendAgainResult
@@ -122,6 +123,8 @@ class SimNode(
     wrapGroups: (GroupDao) -> GroupDao = { it },
     /** The chunks of files go over the links; false: a test moves them with [transfer]. */
     private val movesFiles: Boolean = false,
+    /** The microphone and the speaker of this phone; null: a build without calls. */
+    private val callAudio: CallAudio? = null,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     /** The key store: it outlives a [kill]. */
@@ -251,6 +254,7 @@ class SimNode(
                 files = daos.files,
                 blockRows = daos.blocks,
                 verifiedRows = daos.verified,
+                events = daos.events,
                 settings = daos.settings,
                 groupRows = groupRows,
                 groupKeys = groupKeys,
@@ -271,6 +275,7 @@ class SimNode(
                 hasRoom = { hasRoom && it <= roomFor },
                 fileStore = fileStore,
                 transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
+                callAudio = callAudio,
             )
         live.clear()
         val events = runtime.live.events
@@ -536,6 +541,15 @@ class SimNode(
             }
 
     suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)
+
+    /** The lines of calls with anybody here, the oldest first, as "kind outcome seconds". */
+    suspend fun callLines(): List<String> =
+        daos.chats
+            .chatSummaries()
+            .first()
+            .flatMap { daos.events.between(it.chat_id, 0, Long.MAX_VALUE) }
+            .sortedBy { it.at }
+            .map { "${it.kind} ${it.outcome} ${it.seconds}" }
 
     /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
     suspend fun reactions(chat: Long): List<String> =
