@@ -12,11 +12,14 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SpeechSendResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The sound of a call with one phone or several: each 20 ms of the microphone, every leg gives its next 20 ms, the
@@ -61,7 +64,14 @@ internal class CallSound(
             this@CallSound.hosts = hosts
             this@CallSound.speaker = speaker
             this@CallSound.muted = muted
-            if (job == null) job = scope.launch { run() }
+            val before = job
+            if (before?.isActive == true) return@launch
+            job = scope.launch {
+                // The phone gives its sound to one line at a time.
+                withContext(NonCancellable) { before?.join() }
+                ensureActive()
+                run()
+            }
         }
     }
 
@@ -94,7 +104,6 @@ internal class CallSound(
     fun close() {
         scope.launch {
             job?.cancel()
-            job = null
             legs.values.forEach(LegSound::close)
             legs.clear()
         }
@@ -124,7 +133,7 @@ internal class CallSound(
         val watch = scope.launch { watch() }
         var taken: CallLine? = null
         try {
-            val line = audio.open(listen = false, speaker) ?: return report(SoundReport.None)
+            val line = audio.openToTheEnd(listen = false, speaker) ?: return report(SoundReport.None)
             taken = line
             this.line = line
             line.setSpeaker(speaker)

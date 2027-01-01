@@ -5,9 +5,13 @@ import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.audio.call.CallLine
 import com.yet1other.bit.domain.audio.call.FrameDecoder
 import com.yet1other.bit.domain.audio.call.FrameEncoder
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 
 /** A phone whose microphone always hears the level [voice], and that remembers the loudest it [played]. */
 class FakeCallAudio(var voice: Short, override val startsOnSpeaker: Boolean = true) : CallAudio {
@@ -20,12 +24,18 @@ class FakeCallAudio(var voice: Short, override val startsOnSpeaker: Boolean = tr
     /** The phone takes the microphone away. */
     var taken = false
 
+    /** Takes this long to open a line, on a thread of its own: who is cancelled meanwhile does not get it. */
+    var opensIn = 0L
+    var opensOn: CoroutineDispatcher? = null
+
     var lines = 0
         private set
 
     /** Lines and codecs that nobody closed yet. */
     var open = 0
         private set
+
+    private var openLines = 0
 
     var onSpeaker = false
         private set
@@ -65,9 +75,17 @@ class FakeCallAudio(var voice: Short, override val startsOnSpeaker: Boolean = tr
         }
     }
 
-    override suspend fun open(listen: Boolean, speaker: Boolean): CallLine? {
+    override suspend fun open(listen: Boolean, speaker: Boolean): CallLine? =
+        withContext(opensOn ?: EmptyCoroutineContext) {
+            withContext(NonCancellable) { delay(opensIn) }
+            line(listen, speaker)
+        }
+
+    private fun line(listen: Boolean, speaker: Boolean): CallLine? {
         if (busy) return null
         lines++
+        check(openLines == 0) { "the phone gives its sound to one line at a time" }
+        openLines++
         open++
         onSpeaker = speaker
         return object : CallLine {
@@ -90,8 +108,10 @@ class FakeCallAudio(var voice: Short, override val startsOnSpeaker: Boolean = tr
             }
 
             override fun close() {
-                if (!closed) open--
+                if (closed) return
                 closed = true
+                open--
+                openLines--
             }
         }
     }

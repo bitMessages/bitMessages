@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -190,6 +191,27 @@ class CallSoundTest {
         val sent = a.sent.size
         advanceTimeBy(1_000)
         assertEquals(sent, a.sent.size)
+    }
+
+    @Test
+    fun aCallThatEndsWhileThePhoneGivesItsSoundGivesItBack() = sounds { air ->
+        val a = air.phone(1, voice = 1)
+        a.audio.opensOn = StandardTestDispatcher(testScheduler)
+        a.audio.opensIn = 300
+        a.sound.open(speaker = true, muted = false)
+        advanceTimeBy(100)
+        a.sound.close()
+        // The next call waits for it.
+        a.sound.open(speaker = true, muted = false)
+        advanceTimeBy(1_000)
+        assertEquals(2, a.audio.lines)
+        assertEquals(1, a.audio.open)
+        a.sound.speaker(false)
+        runCurrent()
+        assertTrue(!a.audio.onSpeaker, "the line of the next call is the one in use")
+        a.sound.close()
+        runCurrent()
+        assertEquals(0, a.audio.open)
     }
 
     @Test

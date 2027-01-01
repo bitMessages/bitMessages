@@ -14,10 +14,13 @@ import com.yet1other.bit.messaging.call.live.LiveSoundReport.Quality
 import com.yet1other.bit.messaging.call.sound.GapFiller
 import com.yet1other.bit.messaging.call.sound.JitterBuffer
 import com.yet1other.bit.messaging.call.sound.SpeechMixer
+import com.yet1other.bit.messaging.call.sound.openToTheEnd
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,10 +72,12 @@ internal class LiveCallAudio(
     }
 
     private suspend fun speak() {
-        val line = if (audio.supports(CallLimits.LIVE_BIT_RATE)) audio.open(listen = false, onSpeaker) else null
+        val line = if (audio.supports(CallLimits.LIVE_BIT_RATE)) audio.openToTheEnd(listen = false, onSpeaker) else null
         val encoder = line?.let { audio.encoder(CallLimits.LIVE_BIT_RATE) }
         try {
             if (line == null || encoder == null) return report(LiveSoundReport.NoMicrophone)
+            // The turn can be over before the microphone is there.
+            currentCoroutineContext().ensureActive()
             report(LiveSoundReport.Microphone)
             val mouth = Mouth(encoder)
             line.microphone.collect { frame ->
@@ -113,7 +118,7 @@ internal class LiveCallAudio(
 
     private suspend fun openToHear(): CallLine {
         while (true) {
-            audio.open(listen = true, onSpeaker)?.let {
+            audio.openToTheEnd(listen = true, onSpeaker)?.let {
                 return it
             }
             // Another app has the sound for the moment.
