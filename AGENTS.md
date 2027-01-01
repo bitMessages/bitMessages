@@ -161,6 +161,9 @@ serialization, datetime) · SQLDelight · Kermit · Compose resources. Tests: ko
 ./gradlew iosSimulatorArm64Test                           # all iOS simulator tests
 ./gradlew :sharedUI:compileKotlinIosSimulatorArm64        # iOS compile check
 ./gradlew :sharedUI:linkDebugFrameworkIosSimulatorArm64   # iOS framework link check
+scripts/format.sh                                         # formats the Kotlin code; --check only says what is not formatted
+scripts/detekt.sh                                         # code quality; a new finding fails CI
+git config core.hooksPath .githooks                       # once per clone: formats the staged files at each commit
 app/androidApp/check-minified.sh emulator-5554             # crypto on the release build as R8 leaves it; after a change of R8 rules, crypto library or AGP
 ```
 
@@ -170,8 +173,8 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
 ## CI and releases (`.github/workflows`, `fastlane/`)
 
 - `ci.yml` (pull requests, `main`): Android host tests and a debug APK; iOS simulator tests and a simulator build.
-- `release.yml` (tags `v*.*.*`): fastlane builds a signed AAB/APK (Play internal track, draft; APK on the GitHub
-  Release) and a signed IPA (TestFlight). Version name = tag, version code = run number + 1000. Secrets: `fastlane/README.md`.
+- `release.yml` (tags `v*.*.*`): fastlane builds a signed AAB/APK (Play internal and closed testing, drafts; APK on the
+  GitHub Release) and a signed IPA (TestFlight). Version name = tag, version code = run number + 1000. Secrets: `fastlane/README.md`.
 - `template-init.yml`: one-time renaming of a repository created from the template.
 - No release tag before `scripts/translations.py check` passes.
 - Store metadata lives in `fastlane/metadata/{android,ios}/<locale>/`; every upload lane leaves a draft.
@@ -185,6 +188,11 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
 - Write a new or changed text in English only (`values/`), never in the other languages: all of them, Russian too, are
   filled in one pass before a release tag. The pass and its script `scripts/translations.py`:
   [CONTRIBUTING.md](CONTRIBUTING.md#texts-and-translations).
+- `config/detekt/baseline.xml` holds old findings only: fix one and take its line out, never add a line.
+- `scripts/unicode/reaction_emoji_data.py` writes an unformatted file: run `scripts/format.sh` after it.
+- A database row and the event that tells delivery of it go together in `withContext(NonCancellable)`. A caller that is
+  cancelled between the two (the user leaves the chat) would leave a message that is stored and never sent. Details:
+  `docs/areas/storage.md`, 2026-12-31.
 - Never log, print or persist secrets.
 - Every random byte comes from `RandomBytes` (the platform CSPRNG). `kotlin.random`, `java.util.Random` and
   similar are banned in production sources; `./gradlew checkNoKotlinRandom` enforces it (tests are exempt).
