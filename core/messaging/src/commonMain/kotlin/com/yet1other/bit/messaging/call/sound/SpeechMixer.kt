@@ -27,5 +27,11 @@ internal class SpeechMixer {
             for (sample in frame) squares += sample * sample
             return sqrt(squares.toDouble() / frame.size).toInt()
         }
+
+        /** The same for the screen: 0 is silence, 1 is a loud voice. */
+        fun loudness(frame: ShortArray): Float = (level(frame) / LOUD).coerceAtMost(1f)
+
+        /** The level of a voice close to the microphone. */
+        private const val LOUD = 6_000f
     }
 }

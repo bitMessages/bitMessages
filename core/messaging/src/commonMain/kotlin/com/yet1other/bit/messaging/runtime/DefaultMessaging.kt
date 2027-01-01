@@ -56,6 +56,7 @@ import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.GroupCalls
 import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.LiveCalls
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -68,6 +69,7 @@ import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.call.CallEngine
 import com.yet1other.bit.messaging.call.CallRun
 import com.yet1other.bit.messaging.call.group.GroupCallEngine
+import com.yet1other.bit.messaging.call.live.LiveCallEngine
 import com.yet1other.bit.messaging.call.toRow
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
@@ -134,12 +136,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -193,6 +197,8 @@ class DefaultMessaging(
     private val transfers: ((FileProgress) -> FileTransfer)? = null,
     /** The sound of calls; null: this build makes none and says so to its peers. */
     callAudio: CallAudio? = null,
+    /** Whether the app is in front; the Live call is silent while it is not. */
+    onScreen: Flow<Boolean> = flowOf(true),
 ) : Messaging, OutboxControl, PeerBlocks, MeshRuntime, DeliveryProgress, RelayCount {
 
     private class Stack(
@@ -282,6 +288,8 @@ class DefaultMessaging(
             clock,
             random,
         )
+    private val liveCallEngine =
+        LiveCallEngine(callScope, callSoundScope, callAudio, callEngine, groupCallEngine, onScreen, clock, random)
     private val liveFeed = LiveFeed(clock)
 
     /** One stream for the process: collect it before [start]. */
@@ -299,6 +307,10 @@ class DefaultMessaging(
     /** One for the process, over every run. */
     val groupCalls: GroupCalls
         get() = groupCallEngine
+
+    /** One for the process, over every run. */
+    val liveCalls: LiveCalls
+        get() = liveCallEngine
 
     @kotlin.concurrent.Volatile private var stack: Stack? = null
 
@@ -583,6 +595,7 @@ class DefaultMessaging(
         val callRun = CallRun(self, session, mesh, scope)
         callEngine.attach(callRun, blocks.peers)
         groupCallEngine.attach(callRun)
+        liveCallEngine.attach(mesh.live, blocks.peers, scope)
         // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
         groupEngine.attach(GroupRun(sealed, mesh, reachable, scope))
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -742,6 +755,7 @@ class DefaultMessaging(
         // While there are links: the other side hears that it is over, and the microphone is off before a wipe goes on.
         callEngine.end()
         groupCallEngine.end()
+        liveCallEngine.end()
         // The stack runs on meanwhile, so acks that still come in count.
         if (run.linksStarted) radio?.close()
         run.job.cancelAndJoin()
@@ -761,6 +775,7 @@ class DefaultMessaging(
         verifier.detach()
         callEngine.detach()
         groupCallEngine.detach()
+        liveCallEngine.detach()
         groupEngine.detach()
         chunks = null
         mutableMovingFiles.value = emptySet()

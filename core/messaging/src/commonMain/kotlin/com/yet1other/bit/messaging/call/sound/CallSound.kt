@@ -153,7 +153,7 @@ internal class CallSound(
             val sent = send(leg.peer, packet)
             if (sent != SpeechSendResult.LinkGone) loss.sent(sent == SpeechSendResult.DroppedOldest, clock.nowMs())
         }
-        mutableLoudness.value = (SpeechMixer.level(play) / LOUD).coerceAtMost(1f)
+        mutableLoudness.value = SpeechMixer.loudness(play)
         return play
     }
 
@@ -192,8 +192,5 @@ internal class CallSound(
         const val HOST_PLACE = 0
 
         private const val WATCH_MS = 250L
-
-        /** The level of a voice close to the microphone. */
-        private const val LOUD = 6_000f
     }
 }

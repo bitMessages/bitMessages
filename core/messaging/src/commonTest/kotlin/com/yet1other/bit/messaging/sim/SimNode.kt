@@ -84,6 +84,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -125,6 +126,8 @@ class SimNode(
     private val movesFiles: Boolean = false,
     /** The microphone and the speaker of this phone; null: a build without calls. */
     private val callAudio: CallAudio? = null,
+    /** Whether the app is in front. */
+    val onScreen: MutableStateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     /** The key store: it outlives a [kill]. */
@@ -258,12 +261,7 @@ class SimNode(
                 settings = daos.settings,
                 groupRows = groupRows,
                 groupKeys = groupKeys,
-                linkManagers =
-                    LinkManagerFactory { self, s ->
-                        wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also {
-                            links = it
-                        }
-                    },
+                linkManagers = LinkManagerFactory { self, s -> linksOf(radioNow, self, s).also { links = it } },
                 routers = SimRouters(),
                 sessions = SimSessions(),
                 clock = clock,
@@ -276,6 +274,7 @@ class SimNode(
                 fileStore = fileStore,
                 transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
                 callAudio = callAudio,
+                onScreen = onScreen,
             )
         live.clear()
         val events = runtime.live.events
@@ -289,6 +288,9 @@ class SimNode(
         test.runCurrent()
         check(runtime.mode.value == mode) { "$name: ${runtime.mode.value}" }
     }
+
+    private fun linksOf(radio: BleRadio, self: PeerId, scope: CoroutineScope): LinkManager =
+        wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radio, scope, clock, linkBytes))
 
     /** The link manager of this run, wrapped. */
     lateinit var links: LinkManager

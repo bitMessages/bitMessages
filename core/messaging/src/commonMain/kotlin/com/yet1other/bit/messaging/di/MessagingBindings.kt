@@ -15,6 +15,7 @@ import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.call.CallsSwitch
+import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
@@ -22,6 +23,7 @@ import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.GroupCalls
 import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.LiveCalls
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -83,6 +85,7 @@ abstract class MessagingBindings {
             fileStore: FileStore,
             callAudio: CallAudio,
             calls: CallsSwitch,
+            presence: AppPresence,
         ): DefaultMessaging =
             DefaultMessaging(
                 vault,
@@ -106,6 +109,7 @@ abstract class MessagingBindings {
                 hasRoom = space::isEnough,
                 fileStore = fileStore,
                 callAudio = callAudio.takeIf { calls.on },
+                onScreen = presence.onScreen,
             )
 
         @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
@@ -117,5 +121,7 @@ abstract class MessagingBindings {
         @Provides fun provideCalls(messaging: DefaultMessaging): Calls = messaging.calls
 
         @Provides fun provideGroupCalls(messaging: DefaultMessaging): GroupCalls = messaging.groupCalls
+
+        @Provides fun provideLiveCalls(messaging: DefaultMessaging): LiveCalls = messaging.liveCalls
     }
 }

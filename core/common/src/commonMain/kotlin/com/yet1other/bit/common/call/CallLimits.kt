@@ -112,6 +112,9 @@ object CallLimits {
     const val LIVE_MAX_LOSS_PERCENT = 5
     const val LIVE_LOSS_WINDOW_MS = 3_000L
 
+    /** A phone that misses more of the sound than this over [LIVE_LOSS_WINDOW_MS] tells its user so. */
+    const val LIVE_WEAK_LOSS_PERCENT = 10
+
     /** Two talks that start within this time started together. */
     const val LIVE_TOGETHER_MS = 1_000L
 
