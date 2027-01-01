@@ -16,6 +16,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatCapabilities
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -31,6 +32,7 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.block.BlockPeerComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
@@ -125,6 +127,7 @@ internal class DefaultChatComponent(
     private val sendFile: SendFileComponent.Factory,
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
+    private val startCall: StartCallComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -138,6 +141,7 @@ internal class DefaultChatComponent(
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val panelNavigation = SlotNavigation<PanelConfig>()
     private val recorderNavigation = SlotNavigation<RecorderConfig>()
+    private val callNavigation = SlotNavigation<PeerId>()
     private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
@@ -239,6 +243,16 @@ internal class DefaultChatComponent(
             key = "RecorderSlot",
             handleBackButton = true,
             childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
+        )
+
+    /** Not saved: made again, it would ring by itself. */
+    override val callSlot: Value<ChildSlot<*, StartCallComponent>> =
+        childSlot(
+            source = callNavigation,
+            serializer = null,
+            key = "CallSlot",
+            handleBackButton = true,
+            childFactory = { peer, context -> startCall(context, peer, ::onStartCallOutput) },
         )
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -378,6 +392,7 @@ internal class DefaultChatComponent(
         }
         panelNavigation.dismiss()
         recorderNavigation.dismiss()
+        callNavigation.dismiss()
         when (pageSlot.value.child?.instance) {
             is Page.Photos,
             is Page.File -> pageNavigation.dismiss()
@@ -785,6 +800,16 @@ internal class DefaultChatComponent(
     override fun onTitleClicked() {
         if (can { it.hasProfile }) onOutput(Output.OpenProfile(chat))
         if (store.state.membership == GroupMembership.Member) onOutput(Output.OpenGroup(chat))
+    }
+
+    override fun onCallClicked() {
+        if (store.state.callReach == CallReach.Off || recorderSlot.value.child != null) return
+        store.state.header?.peer?.let { callNavigation.activate(it.id) }
+    }
+
+    private fun onStartCallOutput(output: StartCallComponent.Output) {
+        callNavigation.dismiss()
+        if (output == StartCallComponent.Output.RecordVoice) onMicClicked()
     }
 
     override fun onMoreClicked() {
@@ -1252,6 +1277,7 @@ internal class DefaultChatComponentFactory(
     private val sendFile: SendFileComponent.Factory,
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
+    private val startCall: StartCallComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
@@ -1278,6 +1304,7 @@ internal class DefaultChatComponentFactory(
             sendFile,
             files,
             blockPeer,
+            startCall,
             chat,
             onOutput,
         )

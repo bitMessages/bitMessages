@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -19,6 +20,9 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
+import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
@@ -252,6 +256,9 @@ class PreviewChatComponent(
     private val recorder = MutableValue<ChildSlot<Any, VoiceRecorderComponent>>(ChildSlot())
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
 
+    private val callStart = MutableValue<ChildSlot<Any, StartCallComponent>>(ChildSlot())
+    override val callSlot: Value<ChildSlot<*, StartCallComponent>> = callStart
+
     private val panels = MutableValue<ChildSlot<Any, Panel>>(ChildSlot())
     override val panelSlot: Value<ChildSlot<*, Panel>> = panels
 
@@ -323,6 +330,12 @@ class PreviewChatComponent(
 
     override fun onTitleClicked() {
         if (can.hasProfile) onOutput(Output.OpenProfile(CHAT))
+    }
+
+    /** As in the design: whoever is out of range cannot be called. */
+    override fun onCallClicked() {
+        if (model.value.call != CallReach.NotInRange) return
+        callStart.value = previewSlot(PreviewStartCallComponent(CallQuestion.NotInRange(SAM)))
     }
 
     override fun onMoreClicked() {
@@ -940,6 +953,12 @@ class PreviewChatComponent(
             noPeers = noPeers,
             inArea = inArea,
             noBluetooth = noBluetooth,
+            call =
+                when {
+                    kind !is ChatKind.Private || blocked -> CallReach.Off
+                    reach == Reach.Nearby -> CallReach.Ready
+                    else -> CallReach.NotInRange
+                },
             greeting = Greeting.takeIf { can.hasGreeting && entries.isEmpty() && !blocked },
             hasMenu = can.hasMenu,
             canSelect = can.canSelect,

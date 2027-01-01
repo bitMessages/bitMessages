@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -24,6 +26,7 @@ import com.yet1other.bit.domain.call.CallOutcome
 import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.feature.chat.main.ChatComponent.Item
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.call_line_action
 import com.yet1other.bit.resources.call_line_busy
 import com.yet1other.bit.resources.call_line_call_back
 import com.yet1other.bit.resources.call_line_declined
@@ -44,10 +47,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Outgoing call, 14:32 · 2 min 14 s" as a bubble on the side of the one who called, or "Missed call". Not a message:
- * it has no menu, no reactions and is never selected.
+ * it has no menu, no reactions and is never selected. A tap calls them ([onClick]; null where nobody can be called).
  */
 @Composable
-internal fun CallRow(item: Item.Call, modifier: Modifier = Modifier) {
+internal fun CallRow(item: Item.Call, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val call = item.call
     val colors = MaterialTheme.colorScheme
     val title =
@@ -58,8 +61,10 @@ internal fun CallRow(item: Item.Call, modifier: Modifier = Modifier) {
                 else -> Res.string.call_line_incoming
             },
         )
-    val details = stringResource(Res.string.call_line_details, item.time, howItWent(call))
+    val how = if (call.missed && onClick == null) null else howItWent(call)
+    val details = if (how == null) item.time else stringResource(Res.string.call_line_details, item.time, how)
     val spoken = "$title. $details"
+    val action = stringResource(Res.string.call_line_action)
     val content = BubbleDefaults.contentColor(call.outgoing)
     Box(modifier.fillMaxWidth(), contentAlignment = if (call.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
         Row(
@@ -68,6 +73,10 @@ internal fun CallRow(item: Item.Call, modifier: Modifier = Modifier) {
                     .heightIn(min = 56.dp)
                     .clip(BubbleDefaults.shape(call.outgoing, joined = false))
                     .background(BubbleDefaults.containerColor(call.outgoing))
+                    .then(
+                        if (onClick == null) Modifier
+                        else Modifier.clickable(onClickLabel = action, role = Role.Button, onClick = onClick),
+                    )
                     .clearAndSetSemantics { contentDescription = spoken }
                     .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -92,7 +101,8 @@ internal fun CallRow(item: Item.Call, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            Icon(painterResource(Res.drawable.ic_call), contentDescription = null, tint = colors.primary)
+            if (onClick != null)
+                Icon(painterResource(Res.drawable.ic_call), contentDescription = null, tint = colors.primary)
         }
     }
 }

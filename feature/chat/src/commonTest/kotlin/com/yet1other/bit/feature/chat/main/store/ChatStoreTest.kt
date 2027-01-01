@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatOpener
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.TestBlocks
+import com.yet1other.bit.feature.chat.TestCalls
 import com.yet1other.bit.feature.chat.TestDrafts
 import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.main.ChatComponent
@@ -1045,6 +1046,7 @@ class ChatStoreTest {
                 testChatPlaces(),
                 blocks,
                 testNetworks(),
+                TestCalls(),
             )
             .create(chat)
 

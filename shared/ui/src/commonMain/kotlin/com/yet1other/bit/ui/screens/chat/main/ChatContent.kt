@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.settings.model.ChatBackground
@@ -121,6 +122,7 @@ import com.yet1other.bit.ui.common.rememberPhotoPicker
 import com.yet1other.bit.ui.common.rememberShare
 import com.yet1other.bit.ui.common.systemShowsCopiedNotice
 import com.yet1other.bit.ui.screens.block.BlockPeerDialog
+import com.yet1other.bit.ui.screens.call.start.StartCallSheet
 import com.yet1other.bit.ui.screens.chat.component.AttachPanel
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
@@ -197,6 +199,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val sheetSlot by component.sheetSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
     val recorderSlot by component.recorderSlot.subscribeAsState()
+    val callSlot by component.callSlot.subscribeAsState()
     val panelSlot by component.panelSlot.subscribeAsState()
     val panel = panelSlot.child?.instance
     val belowComposer = remember { BelowComposerState() }
@@ -323,6 +326,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                         transport = model.transport,
                                         place = chatPlace(model),
                                         showMore = model.hasMenu,
+                                        call = model.call,
+                                        onCallClick = component::onCallClicked,
                                         showBack = showBack,
                                         onBackClick = component::onBackClicked,
                                         onTitleClick = component::onTitleClicked,
@@ -541,6 +546,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
         is Sheet.Forward -> key(sheet) { ForwardSheet(sheet.component) }
         null -> Unit
     }
+    StartCallSheet(callSlot.child?.instance)
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.DeleteMessages -> key(dialog) { DeleteMessagesDialog(dialog.component) }
         is Dialog.ClearHistory -> key(dialog) { ClearHistoryDialog(dialog.component) }
@@ -726,6 +732,7 @@ private fun MessageList(
         }
     val risePx = with(LocalDensity.current) { RiseDistance.roundToPx() }
     val selecting = model.selection != null
+    val canCall = model.call != CallReach.Off && !selecting
 
     suspend fun scrollTo(index: Int) {
         if (motion.reduceMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
@@ -838,7 +845,12 @@ private fun MessageList(
                     is Item.System ->
                         SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
                     is Item.InGroup -> GroupEventRow(item, Modifier.padding(horizontal = 16.dp))
-                    is Item.Call -> CallRow(item, Modifier.padding(horizontal = 16.dp))
+                    is Item.Call ->
+                        CallRow(
+                            item,
+                            onClick = if (canCall) component::onCallClicked else null,
+                            Modifier.padding(horizontal = 16.dp),
+                        )
                     is Item.Message ->
                         MessageRow(
                             message = item,

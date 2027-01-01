@@ -27,6 +27,7 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatOpener
 import com.yet1other.bit.feature.chat.TestBlocks
+import com.yet1other.bit.feature.chat.TestCalls
 import com.yet1other.bit.feature.chat.TestDrafts
 import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.main.ChatComponent
@@ -160,6 +161,7 @@ class ChatPlaceTest {
                     places,
                     TestBlocks(),
                     testNetworks(),
+                    TestCalls(),
                 )
                 .create(ChatId(1))
         opened = store

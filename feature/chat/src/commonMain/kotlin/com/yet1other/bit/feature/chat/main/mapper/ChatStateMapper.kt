@@ -94,6 +94,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             },
         loaded = loaded && header != null,
         greeting = Greeting.takeIf { canGreet },
+        call = callReach,
         hasMenu = can?.hasMenu != false && membership != GroupMembership.Invited,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,

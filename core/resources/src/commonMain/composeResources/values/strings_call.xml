@@ -27,6 +27,8 @@
     <!-- The call button in a chat and in the list of people. 1: a name. -->
     <string name="call_button">Call</string>
     <string name="call_button_person">Call %1$s</string>
+    <!-- Said by a screen reader for a call button that says why it cannot call. -->
+    <string name="call_button_dimmed">Not possible now</string>
 
     <!-- The page of a call: what is going on, under the name. -->
     <string name="call_status_calling">Calling…</string>
