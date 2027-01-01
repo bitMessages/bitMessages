@@ -8,4 +8,5 @@ PRODUCT_NAME=BitMessage
 PRODUCT_BUNDLE_IDENTIFIER=com.yet1other.bit
 
 CURRENT_PROJECT_VERSION=1
-MARKETING_VERSION=1.0
+// The same as app.version in gradle.properties: scripts/check-version.sh compares them.
+MARKETING_VERSION=0.1.1

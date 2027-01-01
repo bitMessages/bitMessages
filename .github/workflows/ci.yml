@@ -27,6 +27,8 @@ jobs:
         with:
           path: ~/.cache/bitmessages-tools
           key: kotlin-tools-${{ hashFiles('scripts/format.sh', 'scripts/detekt.sh') }}
+      - name: Android and iOS have the same version
+        run: scripts/check-version.sh
       - name: The code is formatted (scripts/format.sh)
         run: scripts/format.sh --check
       - name: No new detekt findings
