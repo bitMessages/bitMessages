@@ -1,6 +1,9 @@
 package com.yet1other.bit.transport.ble
 
+import com.yet1other.bit.transport.CapturedLog
+import com.yet1other.bit.transport.radio.RadioDeviceRef
 import dev.bluefalcon.core.BluetoothManagerState
+import dev.bluefalcon.peripheral.GattCharacteristicId
 import dev.bluefalcon.peripheral.PeripheralManagerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,12 +102,127 @@ class StartRetryTest {
         assertEquals(1, server.starts)
     }
 
+    @Test
+    fun theFirstStartOfAProcessUsesTheName() = runTest {
+        val server = FakeServer()
+        val radio = radio(server, name = NAME)
+
+        radio.startAdvertising()
+        advanceTimeBy(1_000)
+
+        assertEquals(listOf<String?>(NAME), server.names)
+    }
+
+    @Test
+    fun aRefusedNameIsLeftOutOnTheNextTry() = runTest {
+        val server = FakeServer().apply { refusesName = true }
+        val radio = radio(server, name = NAME)
+
+        radio.startAdvertising()
+        runCurrent()
+
+        assertEquals(PeripheralManagerState.Running, server.state.value, "no wait before the try without the name")
+        assertEquals(listOf(NAME, null), server.names)
+    }
+
+    @Test
+    fun afterBluetoothWentOffAndOnTheRefusedNameIsLeftOutToo() = runTest {
+        val server = FakeServer()
+        val engine = FakeEngine(backgroundScope) { currentTime }
+        val radio = radio(server, engine, name = NAME)
+        radio.startAdvertising()
+        advanceTimeBy(100)
+
+        server.refusesName = true
+        engine.managerState.value = BluetoothManagerState.NotReady
+        advanceTimeBy(100)
+        engine.managerState.value = BluetoothManagerState.Ready
+        radio.startAdvertising() // the link manager, on "Bluetooth is on"
+        runCurrent()
+
+        assertEquals(PeripheralManagerState.Running, server.state.value)
+        assertEquals(listOf(NAME, NAME, null), server.names)
+    }
+
+    @Test
+    fun theLogSaysWhichStartWorked() = runTest {
+        val server = FakeServer()
+        val radio = radio(server, name = NAME)
+        val log = CapturedLog()
+
+        log.capture {
+            radio.startAdvertising()
+            advanceTimeBy(100)
+            radio.stopAdvertising()
+            advanceTimeBy(1_000)
+            server.refusesName = true
+            radio.startAdvertising()
+            advanceTimeBy(100)
+        }
+
+        assertEquals(
+            listOf(
+                "GATT server started with its restoration identifier",
+                "GATT server started without its restoration identifier; iOS will not hand it back",
+            ),
+            log.lines.filter { it.startsWith("GATT server started") },
+        )
+    }
+
+    @Test
+    fun aLaterStartTriesTheNameAgain() = runTest {
+        val server = FakeServer().apply { refusesName = true }
+        val radio = radio(server, name = NAME)
+        radio.startAdvertising()
+        advanceTimeBy(1_000)
+        radio.stopAdvertising()
+        advanceTimeBy(1_000)
+
+        radio.startAdvertising()
+        advanceTimeBy(1_000)
+
+        assertEquals(PeripheralManagerState.Running, server.state.value)
+        assertEquals(listOf(NAME, null, NAME, null), server.names)
+    }
+
+    @Test
+    fun theRestartForAStuckLaneLeavesARefusedNameOutToo() = runTest {
+        val server = FakeServer()
+        val radio = radio(server, name = NAME)
+        radio.startAdvertising()
+        advanceTimeBy(100)
+        val session = server.accept(ADDRESS)
+        session.subscriptions.value = setOf(GattCharacteristicId(GattProfile.TX))
+        advanceTimeBy(100)
+
+        server.refusesName = true
+        server.failNextNotify = IllegalStateException("retire the ambiguous native callback lane")
+        radio.write(RadioDeviceRef.Session(ADDRESS), ByteArray(10))
+        runCurrent()
+
+        assertEquals(PeripheralManagerState.Running, server.state.value)
+        assertEquals(listOf(NAME, NAME, null), server.names)
+    }
+
     private fun TestScope.radio(
         server: FakeServer,
         engine: FakeEngine = FakeEngine(backgroundScope) { currentTime },
+        name: String? = null,
     ): BlueFalconRadio {
-        val radio = BlueFalconRadio(engine, server, backgroundScope, clock = { currentTime })
+        val radio =
+            BlueFalconRadio(
+                engine,
+                server,
+                backgroundScope,
+                clock = { currentTime },
+                serverRestorationId = name,
+            )
         runCurrent()
         return radio
+    }
+
+    private companion object {
+        const val NAME = "server"
+        const val ADDRESS = "42:2C:2E:34:23:6A"
     }
 }

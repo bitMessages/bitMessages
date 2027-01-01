@@ -106,7 +106,8 @@ class BlueFalconRadio(
     /**
      * iOS keeps the server under this name for an app that it removed from memory, and hands it back with its centrals
      * to the first start after the relaunch (ADR-059). Such a system also hands back a running scan. Null (Android):
-     * nothing is ever handed back.
+     * nothing is ever handed back. A start that fails under the name is tried again without it: a visible server that
+     * iOS will not hand back is better than none.
      */
     private val serverRestorationId: String? = null,
 ) : BleRadio {
@@ -265,28 +266,32 @@ class BlueFalconRadio(
     /**
      * A start can fail with Bluetooth on, and nothing else asks for the server again: without these retries we only
      * scan until Bluetooth or the mesh goes off and on (seen on an iPhone, the first start after an emergency wipe).
-     * The waits are outside peripheralLock, so a stop does not wait for them. A stop, a newer start and Bluetooth off
-     * end the retries; after Bluetooth on the link manager asks again.
+     * Only the first try carries [serverRestorationId], and the next follows at once: after that wipe iOS refused every
+     * start under the name, also after Bluetooth off and on. The waits are outside peripheralLock, so a stop does not
+     * wait for them. A stop, a newer start and Bluetooth off end the retries; after Bluetooth on the link manager asks
+     * again.
      */
     private suspend fun startServerWithRetries(request: Int) {
+        var name = serverRestorationId
         for (waitMs in START_RETRY_WAITS_MS) {
-            if (peripheralLock.withLock { startServerOnce() }) return
-            delay(waitMs.milliseconds)
+            if (peripheralLock.withLock { startServerOnce(name) }) return
+            delay(if (name != null) 0.milliseconds else waitMs.milliseconds)
+            name = null
             if (request != advertisingRequest || engine.managerState.value != BluetoothManagerState.Ready) return
         }
-        if (!peripheralLock.withLock { startServerOnce() }) {
+        if (!peripheralLock.withLock { startServerOnce(name) }) {
             Log.e(TAG, "GATT server start failed ${START_RETRY_WAITS_MS.size + 1} times; advertising is off")
         }
     }
 
     /** One start, under peripheralLock. False only if it failed, so another try is due. */
-    private suspend fun startServerOnce(): Boolean {
+    private suspend fun startServerOnce(name: String?): Boolean {
         if (!wantAdvertising) return true
         val state = peripheral.state.value
         val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
         if (up && !serverGone) return true
         if (state != PeripheralManagerState.Stopped) stopServer()
-        return runCatching { peripheral.start(serverConfig()) }
+        return runCatching { startPeripheral(name) }
             // Only a start with Bluetooth on gives a server; one while it is off must be done again. Apple's start
             // returns only once Bluetooth is on, and at a launch that is before the engine says so: a second start
             // here would drop the centrals that iOS handed back.
@@ -294,13 +299,36 @@ class BlueFalconRadio(
                 val on = engine.managerState.value == BluetoothManagerState.Ready
                 if (on || serverRestorationId != null) serverGone = false
             }
-            .onFailure { Log.w(TAG, "advertising failed: ${it.causes()}") }
+            .onFailure { Log.w(TAG, "advertising failed: ${it.causes()}${kindOfStart(name)}") }
             .isSuccess
     }
 
+    /**
+     * One start of the server, which must be Stopped: Blue Falcon then holds no manager, so there is never one with the
+     * restoration identifier beside one without.
+     */
+    private suspend fun startPeripheral(name: String?) {
+        peripheral.start(serverConfig(name))
+        when {
+            serverRestorationId == null -> Unit
+            name != null -> Log.i(TAG, "GATT server started with its restoration identifier")
+            else -> Log.w(TAG, "GATT server started without its restoration identifier; iOS will not hand it back")
+        }
+    }
+
+    /** For a failure line: which kind of start it was, where there are two kinds (iOS). */
+    private fun kindOfStart(name: String?): String =
+        when {
+            serverRestorationId == null -> ""
+            name != null -> " (with the restoration identifier)"
+            else -> " (without the restoration identifier)"
+        }
+
     /** Which step of the start failed and why: the class alone says neither (Blue Falcon wraps the reason). */
     private fun Throwable.causes(): String =
-        generateSequence(this) { it.cause }.joinToString(" <- ") { "${it::class.simpleName}: ${it.message}" }
+        generateSequence(this) { it.cause }
+            .joinToString(" <- ") { "${it::class.simpleName}: ${it.message}" }
+            .replace(DEVICE_ADDRESS, "<address>")
 
     override fun stopAdvertising() {
         wantAdvertising = false
@@ -345,8 +373,8 @@ class BlueFalconRadio(
             .first()
     }
 
-    private fun serverConfig() =
-        PeripheralConfig(advertiseConfig = advertiseConfig(), restorationIdentifier = serverRestorationId)
+    private fun serverConfig(restorationId: String?) =
+        PeripheralConfig(advertiseConfig = advertiseConfig(), restorationIdentifier = restorationId)
 
     private fun advertiseConfig() =
         AdvertiseConfig(
@@ -1013,7 +1041,8 @@ class BlueFalconRadio(
     /**
      * Hangs up every central first: closing the server does not end their connections, and a central left on a closed
      * server keeps a dead Ready link until its silence timeout (45 s). Then stops and starts the server, retrying: a
-     * failed stop leaves Blue Falcon Failed, and only a stop gets it back to Stopped.
+     * failed stop leaves Blue Falcon Failed, and only a stop gets it back to Stopped. A failed start leaves the
+     * restoration identifier out of the next one, as in [startServerWithRetries].
      */
     private suspend fun restartServer() = peripheralLock.withLock {
         if (!wantAdvertising) return@withLock
@@ -1021,15 +1050,23 @@ class BlueFalconRadio(
         // In parallel and capped: a held hang-up answers only after 5 s (Blue Falcon 3.8.2, #351).
         val hangUps = peripheral.sessions.value.filter { it.state.value == SessionState.Active }.map { hangUp(it) }
         withTimeoutOrNull(HANG_UP_WAIT_MS.milliseconds) { hangUps.joinAll() }
+        var name = serverRestorationId
         repeat(RESTART_ATTEMPTS) {
             if (!wantAdvertising) return@withLock
             stopServer()
             if (peripheral.state.value == PeripheralManagerState.Stopped) {
-                runCatching { peripheral.start(serverConfig()) }
+                runCatching { startPeripheral(name) }
                     .onSuccess {
                         return@withLock
                     }
-                    .onFailure { Log.w(TAG, "GATT server start failed: ${it::class.simpleName}") }
+                    .onFailure {
+                        Log.w(TAG, "GATT server start failed: ${it::class.simpleName}${kindOfStart(name)}")
+                        // Refused under the name: the try without it follows at once.
+                        if (name != null) {
+                            name = null
+                            return@repeat
+                        }
+                    }
             }
             delay(RESTART_RETRY_MS.milliseconds)
         }
@@ -1063,6 +1100,9 @@ class BlueFalconRadio(
 
     private companion object {
         const val TAG = "BleRadio"
+
+        /** An exception's text can carry one, and the log must not. */
+        val DEVICE_ADDRESS = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
         const val EVENT_BUFFER = 1_024
 
         /** For CoreBluetooth to say its first state; it takes well under a second. */
