@@ -18,6 +18,7 @@ import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.mesh.wire.SeenSet
 import com.yet1other.bit.mesh.wire.SignedBroadcast
+import com.yet1other.bit.mesh.wire.TalkFrame
 import com.yet1other.bit.transport.AnnounceRequest
 import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.HopAck
@@ -26,9 +27,11 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.SpeechSendResult
 import com.yet1other.bit.transport.TrafficClass
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -81,6 +84,11 @@ class DefaultMeshRouter(
     private val assembler = FragmentAssembler()
     private val receivedFlow = MutableSharedFlow<ReceivedPacket>(extraBufferCapacity = 64)
     private val broadcastFlow = MutableSharedFlow<ReceivedBroadcast>(extraBufferCapacity = 64)
+    private val talkFlow =
+        MutableSharedFlow<ReceivedTalkFrame>(
+            extraBufferCapacity = SpeechPackets.WAITING,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
     private val groupFlow = MutableSharedFlow<ReceivedGroupPacket>(extraBufferCapacity = GroupPackets.WAITING)
 
     /**
@@ -142,6 +150,7 @@ class DefaultMeshRouter(
     override val received: Flow<ReceivedPacket> = receivedFlow.asSharedFlow()
     override val broadcasts: Flow<ReceivedBroadcast> = broadcastFlow.asSharedFlow()
     override val groupPackets: Flow<ReceivedGroupPacket> = groupFlow.asSharedFlow()
+    override val talkFrames: Flow<ReceivedTalkFrame> = talkFlow.asSharedFlow()
     override val hopAcks: Flow<HopAck> =
         links.hopAcks.onEach { ack ->
             count { copy(hopAcksReceived = hopAcksReceived + ack.packetIds.size) }
@@ -292,6 +301,12 @@ class DefaultMeshRouter(
     override fun broadcastGroup(payload: (GroupStamp) -> GroupMessage): BroadcastResult =
         sendSigned(PacketType.GroupMessage, links.links.value.keys, padded = true) { payload(it).encode() }
 
+    override fun sendTalkFrame(to: PeerId, frame: TalkFrame): SpeechSendResult {
+        val link = boundLinks.value[to] ?: return SpeechSendResult.LinkGone
+        val bytes = PacketCodec.encode(packet(to, PacketType.TalkFrame, frame.encode()))
+        return links.sendSpeech(link, frame.talkId, bytes)
+    }
+
     override fun setAnnounce(announce: Announce) {
         checkNotNull(signer) { "this router was made without a PacketSigner" }
         verifier?.let { require(it.peerIdOf(announce.noiseStaticKey, announce.signingKey) == self) { "not our keys" } }
@@ -391,6 +406,7 @@ class DefaultMeshRouter(
             else packet.withHops(1).let { onBroadcast(it, PacketCodec.encode(it), frame.link, now) }
             return
         }
+        if (packet.type == PacketType.TalkFrame) return onTalkFrame(packet, frame.link)
         if (packet.type.code in BROADCAST_ONLY_TYPES) {
             // §5.5: these types are broadcast only. With a recipient they would skip every signature check and reach
             // `received` (review 1.2, finding 5).
@@ -443,6 +459,15 @@ class DefaultMeshRouter(
                 )
             }
         receivedFlow.emit(received)
+    }
+
+    /** For this phone, from the phone at the other end of this very link, or not at all. */
+    private fun onTalkFrame(packet: MeshPacket, link: LinkId) {
+        val frame = TalkFrame.of(packet)
+        if (frame == null || packet.recipient != self || boundLinks.value[packet.sender] != link) {
+            return count { copy(talkFrameDrops = talkFrameDrops + 1) }
+        }
+        talkFlow.tryEmit(ReceivedTalkFrame(packet.sender, frame))
     }
 
     /**

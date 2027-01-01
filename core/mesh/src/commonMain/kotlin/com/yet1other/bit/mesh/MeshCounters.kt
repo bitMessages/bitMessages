@@ -63,6 +63,8 @@ data class MeshCounters(
     val malformedDrops: Long = 0,
     /** A broadcast of a type this phone does not take. Not relayed: its signature was not checked. */
     val notForMeDrops: Long = 0,
+    /** Sound of a call that did not come from the phone itself over its proved link, or is not shaped like one. */
+    val talkFrameDrops: Long = 0,
     val fragmentTimeouts: Long = 0,
     val hopAcksSent: Long = 0,
     val hopAcksReceived: Long = 0,

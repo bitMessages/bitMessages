@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Packet codec, dedup, fragments, relay of directed packets and of signed broadcasts (architecture §2.2, ADR-020).
  * Knows nothing about Noise or the database.
  */
-interface MeshRouter : GroupPackets {
+interface MeshRouter : GroupPackets, SpeechPackets {
     /**
      * After dedup, the clock-skew check and reassembly; only directed packets for this phone. Never a broadcast-only
      * type (§5.5): those come only through [broadcasts], verified.
